@@ -31,11 +31,12 @@ window.SCENES = [
       { id: 'erik', src: 's1_erik', x: 30, y: 25, w: 20, depth: 0.12, drag: true },
       { id: 'donovan', src: 's1_donovan', x: 52, y: 25, w: 20, depth: 0.12, drag: true }
     ],
+    faces: [[31, 13, 8, 17], [60, 13, 8, 17]], // Erik, Donovan (x, y, w, h in % of the picture)
     bubbles: [
-      { id: 'b1', who: 'Erik', text: 'Bro, what a journey it’s been!', on: 'erik', x: 38, y: 3, tail: 'br' },
-      { id: 'b2', who: 'Donovan', text: 'And we’re only getting started!', on: 'donovan', x: 42, y: 3, tail: 'bl' },
-      { id: 'b3', who: 'Donovan', text: 'Mine’s the cleaner one.', on: 'donovan', x: 70, y: 32, tail: 'tl', size: 'small', delay: 0.9 },
-      { id: 'b4', who: 'Erik', text: 'Bru… they’re the same bakkie.', on: 'erik', x: 26, y: 42, tail: 'tr', size: 'small', delay: 0.9 }
+      { id: 'b1', who: 'Erik', text: 'Bro, what a journey it’s been!', on: null, x: 37, y: 12.5, tail: 'bl' },
+      { id: 'b2', who: 'Donovan', text: 'And we’re only getting started!', on: null, x: 62, y: 12.5, tail: 'br' },
+      { id: 'b3', who: 'Donovan', text: 'Mine’s the cleaner one.', on: null, x: 70, y: 27, tail: 'bl', size: 'small' },
+      { id: 'b4', who: 'Erik', text: 'Bru… they’re the same bakkie.', on: null, x: 31, y: 28, tail: 'br', size: 'small' }
     ]
   },
   {
@@ -54,11 +55,14 @@ window.SCENES = [
       { id: 'hilux', src: 's2_hilux', x: 2, y: 22, w: 75, depth: 0.12, drag: true },
       { id: 'fish', src: 's2_fish_keanan', x: 80, y: 25, w: 18, depth: 0.12, scale: 0.62 }
     ],
+    faces: [[6, 26, 7, 11], [13, 31, 6, 9], [18, 36, 7, 9], [23, 37, 6, 8], [27, 36, 6, 8], [31, 34, 6, 8], [46, 11, 11, 16], [57, 12, 11, 15]],
+    faceLayers: [['fish', 0, 0, 60, 100]], // the Keanan-fish moves, so its face is read live from its cut-out
+    // order on phones: the camera visits the life group, comes back to the bakkie, then looks at the fish
     bubbles: [
-      { id: 'b4', who: 'Life group', text: 'Wait for us!', on: 'lifegroup', x: 90, y: 45, tail: 'tr', size: 'small' },
-      { id: 'b3', who: 'Keanan-fish', text: 'Don’t mind me, just passing through!', on: 'fish', x: 25, y: 85, tail: 'tr', size: 'small', delay: 0.6 },
-      { id: 'b1', who: 'Danielle', text: 'Babe… Google Maps says ‘turn around’.', on: 'hilux', x: 60, y: 6, tail: 'bl' },
-      { id: 'b2', who: 'Erik', text: 'God Maps says keep driving!', on: 'hilux', x: 30, y: 5, tail: 'br', delay: 0.6 }
+      { id: 'b4', who: 'Life group', text: 'Wait for us!', on: null, x: 11, y: 25.5, tail: 'bl', size: 'small', pan: 22 },
+      { id: 'b1', who: 'Danielle', text: 'Babe… Google Maps says ‘turn around’.', on: null, x: 64, y: 11.5, tail: 'bl', pan: 58 },
+      { id: 'b2', who: 'Erik', text: 'God Maps says keep driving!', on: null, x: 50, y: 10.5, tail: 'br', pan: 54 },
+      { id: 'b3', who: 'Keanan-fish', text: 'Don’t mind me, just passing through!', on: 'fish', x: 45, y: 96, tail: 'tr', size: 'small', pan: 74 }
     ]
   },
   {
@@ -78,10 +82,11 @@ window.SCENES = [
       { id: 'erik', src: 's3_erik', x: 5, y: 20, w: 30, depth: 0.12, drag: true }
     ],
     hotspot: { on: 'erik', x: 90, y: 16, size: 20, label: 'Blow the vuvuzela' },
+    faces: [[3, 15, 9, 15], [19, 4, 9, 16], [45, 23, 6, 8], [50, 26, 6, 8], [56, 27, 6, 8], [62, 26, 6, 8], [73, 28, 6, 8], [80, 30, 6, 8], [88, 29, 6, 8]],
     bubbles: [
-      { id: 'b1', who: 'Erik', text: 'They said trumpet. They didn’t say WHICH trumpet.', on: 'erik', x: 28, y: 26, tail: 'tl' },
-      { id: 'b2', who: 'Life group member', text: 'Lap seven, guys! LAP SEVEN!', on: null, x: 58, y: 50, tail: 'bl', size: 'small', delay: 0.6 },
-      { id: 'b3', who: 'Danielle', text: 'Erik!!', on: 'danielle', x: 95, y: 10, tail: 'bl', size: 'small', when: 'blow' }
+      { id: 'b1', who: 'Erik', text: 'They said trumpet. They didn’t say WHICH trumpet.', on: null, x: 28.5, y: 14, tail: 'l' },
+      { id: 'b2', who: 'Life group member', text: 'Lap seven, guys! LAP SEVEN!', on: null, x: 47, y: 22.5, tail: 'bl', size: 'small' },
+      { id: 'b3', who: 'Danielle', text: 'Erik!!', on: null, x: 9, y: 31, tail: 'tl', size: 'small', when: 'blow', pan: 24 }
     ]
   },
   {
@@ -99,9 +104,10 @@ window.SCENES = [
       { id: 'goliath', src: 's4_goliath', x: 55, y: 5, w: 35, depth: 0.11, drag: true },
       { id: 'erik', src: 's4_erik', x: 8, y: 35, w: 28, depth: 0.12, drag: true }
     ],
+    faces: [[27, 15, 10, 16], [72, 4, 11, 18]], // Erik, Goliath
     bubbles: [
-      { id: 'b1', who: 'Goliath', text: 'Is that… a SLINGSHOT?', on: 'goliath', x: 32, y: 8, tail: 'br' },
-      { id: 'b2', who: 'Erik', text: 'You’ve got a sword. I’ve got a Name.', on: 'erik', x: 50, y: 26, tail: 'tl', delay: 0.7 }
+      { id: 'b1', who: 'Goliath', text: 'Is that… a SLINGSHOT?', on: null, x: 71.5, y: 15, tail: 'r', pan: 68 },
+      { id: 'b2', who: 'Erik', text: 'You’ve got a sword. I’ve got a Name.', on: null, x: 33, y: 14.5, tail: 'bl', pan: 24 }
     ]
   },
   {
@@ -119,9 +125,10 @@ window.SCENES = [
       { id: 'bg', src: 's5_bg', depth: 0.1, bg: true },
       { id: 'lion', src: 's5_lion', x: 50, y: 15, w: 40, depth: 0.12 }
     ],
+    faces: [[21, 9, 13, 27], [59, 9, 22, 42]], // Donovan, the lion
     bubbles: [
-      { id: 'b1', who: 'Donovan', text: 'Shhh. Not today, big guy.', on: null, x: 30, y: 24, tail: 'bl', when: 'shush' },
-      { id: 'b2', who: 'Lion', text: '…yes sir.', on: 'lion', x: 22, y: 46, tail: 'tl', size: 'tiny', when: 'yessir' }
+      { id: 'b1', who: 'Donovan', text: 'Shhh. Not today, big guy.', on: null, x: 29, y: 37, tail: 'tl', when: 'shush' },
+      { id: 'b2', who: 'Lion', text: '…yes sir.', on: null, x: 59, y: 31, tail: 'r', size: 'tiny', when: 'yessir' }
     ]
   },
   {
@@ -147,10 +154,11 @@ window.SCENES = [
       { id: 'helmet', src: 'helmet', label: 'Helmet of salvation', slot: { x: 50, y: 0, w: 36 } },
       { id: 'sword', src: 'sword', label: 'Sword of the Spirit, the Word of God', slot: { x: 10, y: 48, w: 20, r: -25 } }
     ],
+    faces: [[46, 6, 9, 13]], // Donovan (plain and armoured)
     bubbles: [
-      { id: 'b1', who: 'Donovan', text: 'You can never be too prepared, brother!', on: 'donovan', x: 75, y: 22, tail: 'tl', when: 'armed' },
+      { id: 'b1', who: 'Donovan', text: 'You can never be too prepared, brother!', on: null, x: 45.5, y: 12, tail: 'r', when: 'armed', pan: 42 },
       { id: 'b2', who: 'Erik (off-panel)', text: 'Bro… slops?', on: null, edge: 'right', x: 98, y: 42, tail: 'r', size: 'small', offpanel: true, when: 'armed', delay: 1.2 },
-      { id: 'b3', who: 'Donovan', text: 'Feet fitted with readiness, bru.', on: 'donovan', x: 20, y: 75, tail: 'tr', size: 'small', when: 'armed', delay: 1.2 }
+      { id: 'b3', who: 'Donovan', text: 'Feet fitted with readiness, bru.', on: null, x: 45.5, y: 15, tail: 'r', size: 'small', when: 'armed', pan: 42 }
     ]
   },
   {
@@ -170,9 +178,10 @@ window.SCENES = [
       { id: 'hilux_right', src: 's7_hilux_right', x: 76, y: 45, w: 22, depth: 0.11, drag: true },
       { id: 'erik_donovan', src: 's7_erik_donovan', x: 35, y: 45, w: 30, depth: 0.12, drag: true }
     ],
+    faces: [[44, 19, 7, 9], [52, 19, 7, 9], [9, 51, 9, 14], [16, 52, 8, 12], [27, 56, 8, 13], [46, 63, 8, 10], [65, 59, 8, 13], [80, 56, 8, 12], [89, 59, 8, 13]],
     bubbles: [
-      { id: 'b1', who: 'Erik', text: 'Three, four years of memories, bro.', on: 'erik_donovan', x: 25, y: 5, tail: 'br', when: 'grown' },
-      { id: 'b2', who: 'Donovan', text: 'And plenty more adventures ahead.', on: 'erik_donovan', x: 75, y: 5, tail: 'bl', when: 'grown', delay: 0.8 }
+      { id: 'b1', who: 'Erik', text: 'Three, four years of memories, bro.', on: null, x: 46, y: 18.5, tail: 'br' },
+      { id: 'b2', who: 'Donovan', text: 'And plenty more adventures ahead.', on: null, x: 56, y: 18.5, tail: 'bl' }
     ]
   }
 ];

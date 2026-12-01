@@ -58,6 +58,7 @@
     else if (kind === 'br') d = 'M26 -3 L39 23 L6 -3';
     else if (kind === 'tl') d = 'M14 27 L1 1 L34 27';
     else if (kind === 'tr') d = 'M26 27 L39 1 L6 27';
+    else if (kind === 'l') { w = 24; h = 24; d = 'M27 4 L1 12 L27 20'; }
     else { w = 24; h = 24; d = 'M-3 4 L23 12 L-3 20'; } // 'r'
     svg.setAttribute('width', w);
     svg.setAttribute('height', h);
@@ -283,57 +284,84 @@
           dy = gp(L.el, 'y') + gp(L.inner, 'y');
           gsap.set(B.anchor, { x: dx, y: dy });
         }
+        B.dx = dx;
         clampOne(rt, B, dx, dy);
       }
     });
   }
   Comic.layoutScene = layoutScene;
 
-  // keep bubbles inside the visible part of the stage (nudge the body, leave the tail on the speaker)
-  // swap a bubble to the other side of its tail (above <-> below the speaker) when it would be cut off
+  // ---- bubble placement: never over a face, always inside the visible art ----
   function setTail(B, k) {
     B.tail = k;
     B.anchor.className = 'bubble-anchor tail-' + k + (B.away ? ' away' : '');
     B.anchor.querySelector('svg.tail').replaceWith(tailSVG(k));
-    B.body.style.setProperty('--nudgeY', '0px');
-    B.nudgeY = 0;
     B.bodyL = B.body.offsetLeft; B.bodyW = B.body.offsetWidth;
     B.bodyT = B.body.offsetTop; B.bodyH = B.body.offsetHeight;
   }
-  function clampOne(rt, B, dx, dy) {
-    const pad = 8;
-    if (B.tail !== 'r' && B.bodyH) {
-      const ay = rt.offY + (B.ay || 0) + (dy || 0);
-      let top = ay + B.bodyT, bot = top + B.bodyH;
-      const up = B.tail[0] === 'b';
-      if (up && top < pad && ay + 20 + B.bodyH < rt.bh - pad) setTail(B, 't' + B.tail[1]);
-      else if (!up && bot > rt.bh - pad && ay - 20 - B.bodyH > pad) setTail(B, 'b' + B.tail[1]);
-      top = ay + B.bodyT; bot = top + B.bodyH;
-      let ny = 0;
-      if (top < pad) ny = pad - top; else if (bot > rt.bh - pad) ny = rt.bh - pad - bot;
-      if (ny !== B.nudgeY) { B.nudgeY = ny; B.body.style.setProperty('--nudgeY', ny + 'px'); }
+  // faces in box pixels: fixed ones from the scene data, plus moving cut-outs listed in faceLayers
+  function faceRects(rt) {
+    const out = (rt.data.faces || []).map(([x, y, w, h]) => ({
+      l: rt.offX + (rt.W * x) / 100, t: rt.offY + (rt.H * y) / 100, r: rt.offX + (rt.W * (x + w)) / 100, b: rt.offY + (rt.H * (y + h)) / 100
+    }));
+    (rt.data.faceLayers || []).forEach(([id, fx, fy, fw, fh]) => {
+      const L = rt.layers[id];
+      if (!L || !L.img.complete) return;
+      const r = Comic.rectIn(rt, L.img);
+      out.push({ l: rt.offX + r.x + (r.w * fx) / 100, t: rt.offY + r.y + (r.h * fy) / 100, r: rt.offX + r.x + (r.w * (fx + fw)) / 100, b: rt.offY + r.y + (r.h * (fy + fh)) / 100 });
+    });
+    return out;
+  }
+  const TAILS = ['bl', 'br', 'tl', 'tr', 'l', 'r'];
+  // Try every tail side and a few slides; keep the spot that covers no face, fits on screen and stays nearest the authored one.
+  function placeSmart(rt, B, dx, dy) {
+    const pad = 8, faces = faceRects(rt), above = 36; // bubbles may rise into the safe strip above the art
+    const ax = rt.offX + (B.ax || 0) + (dx || 0), ay = rt.offY + (B.ay || 0) + (dy || 0);
+    const pref = B.data.tail || 'bl';
+    const tails = B.data.edge === 'right' ? ['r'] : [pref].concat(TAILS.filter((t) => t !== pref));
+    let best = null;
+    for (const k of tails) {
+      setTail(B, k);
+      const W = B.bodyW, H = B.bodyH, side = k === 'l' || k === 'r';
+      const left0 = ax + B.bodyL, top0 = ay + B.bodyT - (side ? H / 2 : 0);
+      for (const sl of [0, -0.33, 0.33, -0.66, 0.66, -1, 1]) {
+        let nx = side ? 0 : sl * Math.max(0, W - 70), ny = side ? sl * Math.max(0, H / 2 - 16) : 0;
+        let l = left0 + nx, t = top0 + ny;
+        const cx = l < pad ? pad - l : (l + W > rt.bw - pad ? rt.bw - pad - (l + W) : 0);
+        const cy = t < -above ? -above - t : (t + H > rt.bh - pad ? rt.bh - pad - (t + H) : 0);
+        nx += cx; ny += cy; l += cx; t += cy;
+        let face = 0;
+        for (const f of faces) {
+          const ix = Math.min(l + W, f.r) - Math.max(l, f.l), iy = Math.min(t + H, f.b) - Math.max(t, f.t);
+          if (ix > 0 && iy > 0) face += ix * iy;
+        }
+        // the tail has to meet the body
+        let detached;
+        if (side) detached = ay < t + 12 || ay > t + H - 12;
+        else { const bx = ax + (k[1] === 'l' ? 24 : -24); detached = bx < l + 14 || bx > l + W - 14; }
+        const score = face * 10 + (detached ? 1e7 : 0) + Math.abs(nx) + Math.abs(ny) + (k === pref ? 0 : 40);
+        if (!best || score < best.score) best = { score, k, nx, ny };
+      }
     }
+    if (B.tail !== best.k) setTail(B, best.k);
+    B.nudge = best.nx; B.nudgeY = best.ny;
+    B.body.style.setProperty('--nudge', best.nx + 'px');
+    B.body.style.setProperty('--nudgeY', best.ny + 'px');
+    B.placedOff = rt.offX; B.placedDx = dx || 0; B.placedDy = dy || 0;
+  }
+  function clampOne(rt, B, dx, dy) {
     // a speaker panned off screen: tuck their bubble away until they're back in view
     const sx = rt.offX + (B.ax || 0) + (dx || 0);
     const away = B.data.edge !== 'right' && (sx < -24 || sx > rt.bw + 24);
     if (away !== B.away) { B.away = away; B.anchor.classList.toggle('away', away); }
-    const x0 = rt.offX + (B.ax || 0) + (dx || 0) + B.bodyL;
-    const x1 = x0 + B.bodyW;
-    let n = 0;
-    if (x0 < pad) n = pad - x0;
-    else if (x1 > rt.bw - pad) n = rt.bw - pad - x1;
-    if (n !== B.nudge) { B.nudge = n; B.body.style.setProperty('--nudge', n + 'px'); }
+    if (Math.abs(rt.offX - (B.placedOff || 0)) > 6 || Math.abs((dx || 0) - (B.placedDx || 0)) > 6 || Math.abs((dy || 0) - (B.placedDy || 0)) > 6) placeSmart(rt, B, dx, dy);
   }
   function clampBubbles(rt) {
     for (const id in rt.bubbles) {
       const B = rt.bubbles[id];
       if (B.data.edge === 'right') { B.ax = rt.bw - rt.offX - 12; B.anchor.style.left = B.ax + 'px'; }
-      if (B.tail !== (B.data.tail || 'bl')) setTail(B, B.data.tail || 'bl'); // re-measure from the authored side
-      B.bodyL = B.body.offsetLeft;
-      B.bodyW = B.body.offsetWidth;
-      B.bodyT = B.body.offsetTop;
-      B.bodyH = B.body.offsetHeight;
-      clampOne(rt, B, B.dx || 0, 0);
+      if (B.shown) placeSmart(rt, B, B.dx || 0, 0);
+      else if (!B.bodyW) setTail(B, B.data.tail || 'bl');
     }
   }
 
@@ -457,11 +485,15 @@
       return;
     }
     let next = rt.q && rt.q.shift();
-    while (next && !rt.evt && offView(rt, rt.bubbles[next])) next = rt.q.shift(); // speaker panned out of view: skip
+    while (next && !rt.evt && rt.bubbles[next].data.pan == null && offView(rt, rt.bubbles[next])) next = rt.q.shift(); // speaker panned out of view: skip
     if (!next) { rt.evt = false; return; }
     rt.cur = next;
-    showBubble(rt, next, 0);
-    rt.pumpT = gsap.delayedCall(holdFor(rt, next) + 0.3, () => { rt.pumpT = null; pump(rt); });
+    // a line can ask the camera to look somewhere first (phones, where the picture is wider than the screen)
+    const pan = rt.bubbles[next].data.pan;
+    const wait = pan != null && rt.minX < 0 && Math.abs(rt.offX - clamp(rt.bw / 2 - (rt.W * pan) / 100, rt.minX, 0)) > 12 ? 0.8 : 0;
+    if (wait) Comic.panTo(rt, pan, 0.75);
+    showBubble(rt, next, wait);
+    rt.pumpT = gsap.delayedCall(wait + holdFor(rt, next) + 0.3, () => { rt.pumpT = null; pump(rt); });
   }
   function queue(rt, ids, evt) {
     if (rt.pumpT) { rt.pumpT.kill(); rt.pumpT = null; }
@@ -488,15 +520,13 @@
   }
   function say(rt, id, delay) {
     if (!rt.bubbles[id]) return;
-    if (Comic.portrait) {
+    {
       const go = () => {
         if (rt.evt && (rt.cur || (rt.q && rt.q.length))) { rt.q = (rt.q || []).filter((k) => k !== id); rt.q.push(id); pump(rt); }
         else queue(rt, [id], true);
       };
       if (delay) gsap.delayedCall(delay, go); else go();
-      return;
     }
-    showBubble(rt, id, delay);
   }
   function hush(rt, id) {
     const B = rt.bubbles[id];
@@ -510,17 +540,9 @@
   // pop every bubble whose `when` matches the event, honouring their delays in sequence
   function sayWhen(rt, when) {
     const ids = (rt.data.bubbles || []).filter((b) => (b.when || 'enter') === when).map((b) => b.id);
-    if (Comic.portrait) {
-      if (ids.length) queue(rt, ids, when !== 'enter');
-      return 0.6;
-    }
-    let t = 0;
-    (rt.data.bubbles || []).forEach((b) => {
-      if ((b.when || 'enter') !== when) return;
-      t += b.delay != null ? b.delay : 0.35;
-      showBubble(rt, b.id, t);
-    });
-    return t;
+    // every screen size: one line at a time, each long enough to read
+    if (ids.length) queue(rt, ids, when !== 'enter');
+    return 0.6;
   }
   Object.assign(Comic, { say, hush, sayWhen });
 

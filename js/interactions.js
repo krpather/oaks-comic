@@ -115,16 +115,18 @@
       gsap.fromTo(r, { scale: 0.3, autoAlpha: 1 }, { scale: C.reduced ? 2 : 7, autoAlpha: 0, duration: 1.1, delay: i * 0.18, ease: 'power1.out', onComplete: () => r.remove() });
     }
     C.sfx(rt, 'VUUUUUUU!', h.cx + rt.W * 0.1, h.cy - rt.H * 0.06, { rot: -8, hold: 0.9 });
-    C.say(rt, 'b3', 0.15);
+    C.say(rt, 'b3', 0.05);
     const done = () => { st.busy = false; btn.classList.remove('used'); };
     if (st.down) { gsap.delayedCall(1.4, done); return; }
-    gsap.delayedCall(0.45, () => C.shake(rt, rt.W * 0.009, 1.1));
+    // phones: first glance at Danielle ("Erik!!"), then swing right to watch the wall go
+    const ph = rt.minX < 0, T = ph ? 1.9 : 0;
+    gsap.delayedCall(0.45, () => C.shake(rt, rt.W * 0.009, 1.1 + T));
     // on a phone the wall is off to the right: swing the camera over to watch it go
     const wa = rt.data.wallArea;
-    if (rt.minX < 0) gsap.delayedCall(0.9, () => C.panTo(rt, wa.x + wa.w * 0.45, 0.7));
-    gsap.delayedCall(C.reduced ? 0.1 : 1.5, () => shatter(rt));
-    gsap.delayedCall(C.reduced ? 0.3 : 3.2, () => { st.down = true; done(); C.showAgain(rt, () => rebuild(rt), '↺ Tap again'); });
-    if (rt.minX < 0) gsap.delayedCall(C.reduced ? 0.4 : 4.8, () => C.panTo(rt, rt.data.focus, 1.3)); // and ease back to Erik
+    if (ph) gsap.delayedCall(1.4 + T, () => C.panTo(rt, wa.x + wa.w * 0.45, 0.7));
+    gsap.delayedCall(C.reduced ? 0.1 : (ph ? 2.0 + T : 1.5), () => shatter(rt));
+    gsap.delayedCall(C.reduced ? 0.3 : 3.7 + T, () => { st.down = true; done(); C.showAgain(rt, () => rebuild(rt), '↺ Tap again'); });
+    if (ph) gsap.delayedCall(C.reduced ? 0.4 : 5.3 + T, () => C.panTo(rt, rt.data.focus, 1.3)); // and ease back to Erik
   }
 
   // the old grid shatter: the wall layer is sliced into chunks that tumble and fall, then dust rolls out
@@ -601,7 +603,7 @@
       if (C.reduced) st.grown = true;
     },
     enter(rt) {
-      if (C.reduced) { C.sayWhen(rt, 'grown'); return; }
+      if (C.reduced) return;
       gsap.delayedCall(0.8, () => grown(rt));
     },
     bgTap(rt) {
@@ -614,7 +616,6 @@
     const st = rt.state;
     if (st.grown) return;
     st.grown = true;
-    C.sayWhen(rt, 'grown');
     dropAcorns(rt);
   }
   function dropAcorns(rt) {
