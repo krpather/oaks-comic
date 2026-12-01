@@ -115,15 +115,16 @@
       gsap.fromTo(r, { scale: 0.3, autoAlpha: 1 }, { scale: C.reduced ? 2 : 7, autoAlpha: 0, duration: 1.1, delay: i * 0.18, ease: 'power1.out', onComplete: () => r.remove() });
     }
     C.sfx(rt, 'VUUUUUUU!', h.cx + rt.W * 0.1, h.cy - rt.H * 0.06, { rot: -8, hold: 0.9 });
-    C.say(rt, 'b3', 0.5);
+    C.say(rt, 'b3', 0.15);
     const done = () => { st.busy = false; btn.classList.remove('used'); };
     if (st.down) { gsap.delayedCall(1.4, done); return; }
     gsap.delayedCall(0.45, () => C.shake(rt, rt.W * 0.009, 1.1));
     // on a phone the wall is off to the right: swing the camera over to watch it go
     const wa = rt.data.wallArea;
-    if (rt.minX < 0) gsap.delayedCall(0.3, () => C.panTo(rt, wa.x + wa.w * 0.45, 0.8));
-    gsap.delayedCall(C.reduced ? 0.1 : 1.05, () => shatter(rt));
-    gsap.delayedCall(C.reduced ? 0.3 : 2.8, () => { st.down = true; done(); C.showAgain(rt, () => rebuild(rt), '↺ Tap again'); });
+    if (rt.minX < 0) gsap.delayedCall(0.9, () => C.panTo(rt, wa.x + wa.w * 0.45, 0.7));
+    gsap.delayedCall(C.reduced ? 0.1 : 1.5, () => shatter(rt));
+    gsap.delayedCall(C.reduced ? 0.3 : 3.2, () => { st.down = true; done(); C.showAgain(rt, () => rebuild(rt), '↺ Tap again'); });
+    if (rt.minX < 0) gsap.delayedCall(C.reduced ? 0.4 : 4.8, () => C.panTo(rt, rt.data.focus, 1.3)); // and ease back to Erik
   }
 
   // the old grid shatter: the wall layer is sliced into chunks that tumble and fall, then dust rolls out
@@ -246,7 +247,7 @@
           if (st.flying || st.ko) return this.endDrag();
           C.dismissHint(rt);
           pouch.classList.add('quiet');
-          C.hush(rt, 'b1'); C.hush(rt, 'b2'); // nothing covers the stone or the trajectory
+          C.quiet(rt); // nothing covers the stone or the trajectory
         },
         onDragStart() { st.dragging = true; },
         onDrag() { aim(rt, this.x, this.y); },
@@ -263,7 +264,7 @@
           if (st.flying || st.ko) return;
           C.dismissHint(rt);
           pouch.classList.add('quiet');
-          C.hush(rt, 'b1'); C.hush(rt, 'b2');
+          C.quiet(rt);
           fire(rt, { x: 0, y: 0 }, autoAim(rt));
         }
       });

@@ -80,12 +80,12 @@ window.SCENES = [
     hotspot: { on: 'erik', x: 90, y: 16, size: 20, label: 'Blow the vuvuzela' },
     bubbles: [
       { id: 'b1', who: 'Erik', text: 'They said trumpet. They didn’t say WHICH trumpet.', on: 'erik', x: 28, y: 26, tail: 'tl' },
-      { id: 'b2', who: 'Life group member', text: 'Lap seven, guys! LAP SEVEN!', on: null, x: 68, y: 48, tail: 'bl', size: 'small', delay: 0.6 },
-      { id: 'b3', who: 'Danielle', text: 'Erik!!', on: 'danielle', x: 70, y: 8, tail: 'bl', size: 'small', when: 'blow' }
+      { id: 'b2', who: 'Life group member', text: 'Lap seven, guys! LAP SEVEN!', on: null, x: 58, y: 50, tail: 'bl', size: 'small', delay: 0.6 },
+      { id: 'b3', who: 'Danielle', text: 'Erik!!', on: 'danielle', x: 95, y: 10, tail: 'bl', size: 'small', when: 'blow' }
     ]
   },
   {
-    id: 's4', focus: 52,
+    id: 's4', focus: 24,
     title: 'David and Goliath',
     ref: '1 Samuel 17:45',
     verse: '“You come against me with sword and spear and javelin, but I come against you in the name of the LORD Almighty.”',
@@ -93,15 +93,15 @@ window.SCENES = [
     takeaway: 'It’s not the size of the challenge, it’s the God who stands with you.',
     hint: 'Pull back the sling and let go',
     sky: '#4f6fb0',
-    sling: { on: 'erik', x: 86, y: 44 }, // where the stone sits, in % of Erik's cut-out
+    sling: { on: 'erik', x: 37, y: 3.5 }, // where the stone sits, in % of Erik's cut-out
     layers: [
       { id: 'bg', src: 's4_bg', depth: 0.1, bg: true },
       { id: 'goliath', src: 's4_goliath', x: 55, y: 5, w: 35, depth: 0.11, drag: true },
       { id: 'erik', src: 's4_erik', x: 8, y: 35, w: 28, depth: 0.12, drag: true }
     ],
     bubbles: [
-      { id: 'b1', who: 'Goliath', text: 'Is that… a SLINGSHOT?', on: 'goliath', x: 55, y: 6, tail: 'br' },
-      { id: 'b2', who: 'Erik', text: 'You’ve got a sword. I’ve got a Name.', on: 'erik', x: 42, y: 15, tail: 'bl', delay: 0.7 }
+      { id: 'b1', who: 'Goliath', text: 'Is that… a SLINGSHOT?', on: 'goliath', x: 32, y: 8, tail: 'br' },
+      { id: 'b2', who: 'Erik', text: 'You’ve got a sword. I’ve got a Name.', on: 'erik', x: 50, y: 26, tail: 'tl', delay: 0.7 }
     ]
   },
   {

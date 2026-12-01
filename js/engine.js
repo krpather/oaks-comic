@@ -79,7 +79,7 @@
     ]);
     anchor.append(body, tailSVG(b.tail || 'bl'));
     rt.stage.append(anchor);
-    rt.bubbles[b.id] = { data: b, anchor, body, shown: false, layer: b.on ? rt.layers[b.on] : null };
+    rt.bubbles[b.id] = { data: b, anchor, body, shown: false, layer: b.on ? rt.layers[b.on] : null, tail: b.tail || 'bl' };
     gsap.set(anchor, { scale: 0, autoAlpha: 0 });
   }
 
@@ -263,7 +263,7 @@
         ax = (rt.W * b.x) / 100;
         ay = (rt.H * b.y) / 100;
       }
-      B.ax = ax;
+      B.ax = ax; B.ay = ay;
       B.anchor.style.left = ax + 'px';
       B.anchor.style.top = ay + 'px';
     }
@@ -283,21 +283,43 @@
         const B = rt.bubbles[id];
         if (!B.shown || !B.bodyW) continue;
         if (B.data.edge === 'right') { B.ax = rt.bw - rt.offX - 12; B.anchor.style.left = B.ax + 'px'; }
-        let dx = 0;
+        let dx = 0, dy = 0;
         if (B.layer) {
           const L = B.layer;
           dx = gp(L.el, 'x') + gp(L.inner, 'x');
-          gsap.set(B.anchor, { x: dx, y: gp(L.el, 'y') + gp(L.inner, 'y') });
+          dy = gp(L.el, 'y') + gp(L.inner, 'y');
+          gsap.set(B.anchor, { x: dx, y: dy });
         }
-        clampOne(rt, B, dx);
+        clampOne(rt, B, dx, dy);
       }
     });
   }
   Comic.layoutScene = layoutScene;
 
   // keep bubbles inside the visible part of the stage (nudge the body, leave the tail on the speaker)
-  function clampOne(rt, B, dx) {
+  // swap a bubble to the other side of its tail (above <-> below the speaker) when it would be cut off
+  function setTail(B, k) {
+    B.tail = k;
+    B.anchor.className = 'bubble-anchor tail-' + k + (B.away ? ' away' : '');
+    B.anchor.querySelector('svg.tail').replaceWith(tailSVG(k));
+    B.body.style.setProperty('--nudgeY', '0px');
+    B.nudgeY = 0;
+    B.bodyL = B.body.offsetLeft; B.bodyW = B.body.offsetWidth;
+    B.bodyT = B.body.offsetTop; B.bodyH = B.body.offsetHeight;
+  }
+  function clampOne(rt, B, dx, dy) {
     const pad = 8;
+    if (B.tail !== 'r' && B.bodyH) {
+      const ay = rt.offY + (B.ay || 0) + (dy || 0);
+      let top = ay + B.bodyT, bot = top + B.bodyH;
+      const up = B.tail[0] === 'b';
+      if (up && top < pad && ay + 20 + B.bodyH < rt.bh - pad) setTail(B, 't' + B.tail[1]);
+      else if (!up && bot > rt.bh - pad && ay - 20 - B.bodyH > pad) setTail(B, 'b' + B.tail[1]);
+      top = ay + B.bodyT; bot = top + B.bodyH;
+      let ny = 0;
+      if (top < pad) ny = pad - top; else if (bot > rt.bh - pad) ny = rt.bh - pad - bot;
+      if (ny !== B.nudgeY) { B.nudgeY = ny; B.body.style.setProperty('--nudgeY', ny + 'px'); }
+    }
     // a speaker panned off screen: tuck their bubble away until they're back in view
     const sx = rt.offX + (B.ax || 0) + (dx || 0);
     const away = B.data.edge !== 'right' && (sx < -24 || sx > rt.bw + 24);
@@ -313,9 +335,12 @@
     for (const id in rt.bubbles) {
       const B = rt.bubbles[id];
       if (B.data.edge === 'right') { B.ax = rt.bw - rt.offX - 12; B.anchor.style.left = B.ax + 'px'; }
+      if (B.tail !== (B.data.tail || 'bl')) setTail(B, B.data.tail || 'bl'); // re-measure from the authored side
       B.bodyL = B.body.offsetLeft;
       B.bodyW = B.body.offsetWidth;
-      clampOne(rt, B, B.dx || 0);
+      B.bodyT = B.body.offsetTop;
+      B.bodyH = B.body.offsetHeight;
+      clampOne(rt, B, B.dx || 0, 0);
     }
   }
 
@@ -420,38 +445,96 @@
   Comic.makeDraggable = makeDraggable;
 
   /* ---------------------------------------------------------- bubbles, hints, fx */
-  function say(rt, id, delay) {
-    const B = rt.bubbles[id];
-    if (!B) return;
-    // phones: at most two bubbles at once, oldest one bows out (so nothing piles up over the art)
-    if (Comic.portrait) {
-      const go = () => {
-        rt.said = (rt.said || []).filter((k) => k !== id && rt.bubbles[k].shown);
-        rt.said.push(id);
-        while (rt.said.length > 2) hush(rt, rt.said.shift());
-      };
-      if (delay) gsap.delayedCall(delay, go); else go();
+  // Phones held upright: bubbles play ONE at a time, each for a few seconds, then make way for the next,
+  // so they never overlap and always fit in the visible part of the art. A scene's opening lines loop.
+  const HOLD = 2.8;
+  function pump(rt) {
+    if (rt.pumpT) return;
+    const now = performance.now() / 1000;
+    if (rt.cur && now - rt.curAt < HOLD) {
+      rt.pumpT = gsap.delayedCall(HOLD - (now - rt.curAt), () => { rt.pumpT = null; pump(rt); });
+      return;
     }
+    if (rt.cur) { const c = rt.cur; rt.cur = null; hush(rt, c); }
+    let next = rt.q && rt.q.shift();
+    // skip lines whose speaker is panned out of view (they come round again on the next loop)
+    while (next && offView(rt, rt.bubbles[next])) next = rt.q.shift();
+    if (next) {
+      rt.cur = next; rt.curAt = now;
+      showBubble(rt, next, 0.2);
+      rt.pumpT = gsap.delayedCall(HOLD + 0.2, () => { rt.pumpT = null; pump(rt); });
+    } else if (rt.loop && rt.loop.length && rt.visible) {
+      rt.pumpT = gsap.delayedCall(1.6, () => { rt.pumpT = null; rt.q = rt.loop.slice(); pump(rt); });
+    }
+  }
+  function offView(rt, B) {
+    if (B.data.edge === 'right') return false;
+    const sx = rt.offX + (B.ax || 0);
+    return sx < -24 || sx > rt.bw + 24;
+  }
+  function queue(rt, ids, loop) {
+    if (rt.pumpT) { rt.pumpT.kill(); rt.pumpT = null; }
+    if (rt.cur) { const c = rt.cur; rt.cur = null; hush(rt, c); }
+    rt.q = ids.slice();
+    if (loop !== undefined) rt.loop = loop;
+    pump(rt);
+  }
+  Comic.quiet = (rt) => { // stop the phone bubble conversation (e.g. while aiming the sling)
+    if (rt.pumpT) { rt.pumpT.kill(); rt.pumpT = null; }
+    rt.q = []; rt.loop = null;
+    for (const id in rt.bubbles) hush(rt, id);
+    rt.cur = null;
+  };
+  Comic.resumeTalk = (rt) => { if (Comic.portrait && rt.loop && !rt.pumpT && !rt.cur) pump(rt); };
+
+  function showBubble(rt, id, delay) {
+    const B = rt.bubbles[id];
     B.shown = true;
     clampBubbles(rt);
     if (Comic.reduced) { gsap.set(B.anchor, { scale: 1, autoAlpha: 1, rotation: 0 }); return; }
     gsap.fromTo(B.anchor, { scale: 0, autoAlpha: 1, rotation: Comic.rand(-12, 12) },
-      { scale: 1, rotation: 0, duration: 0.6, delay: delay || 0, ease: 'back.out(2.6)', overwrite: true });
+      { scale: 1, rotation: 0, duration: 0.6, delay: delay || 0, ease: Comic.portrait ? 'back.out(1.3)' : 'back.out(2.6)', overwrite: true });
+  }
+  function say(rt, id, delay) {
+    if (!rt.bubbles[id]) return;
+    if (Comic.portrait) {
+      const go = () => {
+        // an event line cuts into the looping chatter; otherwise it waits its turn
+        const cutIn = rt.loop && (!rt.cur || rt.loop.includes(rt.cur)) && !rt.loop.includes(id);
+        if (cutIn) {
+          rt.q = [id]; rt.curAt = 0;
+          if (rt.pumpT) { rt.pumpT.kill(); rt.pumpT = null; }
+        } else {
+          rt.q = (rt.q || []).filter((k) => k !== id); rt.q.push(id);
+        }
+        pump(rt);
+      };
+      if (delay) gsap.delayedCall(delay, go); else go();
+      return;
+    }
+    showBubble(rt, id, delay);
   }
   function hush(rt, id) {
     const B = rt.bubbles[id];
-    if (!B || !B.shown) return;
+    if (!B) return;
+    if (rt.q) rt.q = rt.q.filter((k) => k !== id);
+    if (!B.shown) return;
     B.shown = false;
+    if (rt.cur === id) rt.cur = null;
     gsap.to(B.anchor, { scale: 0, autoAlpha: 0, duration: Comic.reduced ? 0 : 0.25, ease: 'back.in(2)', overwrite: true });
   }
   // pop every bubble whose `when` matches the event, honouring their delays in sequence
   function sayWhen(rt, when) {
+    const ids = (rt.data.bubbles || []).filter((b) => (b.when || 'enter') === when).map((b) => b.id);
+    if (Comic.portrait) {
+      if (ids.length) queue(rt, ids, ids);
+      return 0.6;
+    }
     let t = 0;
     (rt.data.bubbles || []).forEach((b) => {
       if ((b.when || 'enter') !== when) return;
-      const step = b.delay != null ? b.delay : 0.35;
-      t += Comic.portrait && t > 0 ? Math.max(step, 1.8) : step; // phones: time to read each one
-      say(rt, b.id, t);
+      t += b.delay != null ? b.delay : 0.35;
+      showBubble(rt, b.id, t);
     });
     return t;
   }
@@ -693,6 +776,7 @@
       entries.forEach((en) => {
         const rt = Comic.scenes[en.target.id];
         rt.visible = en.isIntersecting;
+        if (rt.visible) Comic.resumeTalk(rt);
         const h = Comic.hooks[rt.id];
         if (h && h.visible) h.visible(rt, en.isIntersecting);
       });

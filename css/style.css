@@ -154,7 +154,7 @@ button { font: inherit; color: inherit; }
 .caption:not(.open) .cap { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* stage box */
-.stage-box { position: relative; order: 0; flex: none; width: 100%; height: min(90vw, 62vh); height: min(90vw, 62svh); min-height: 220px; overflow: hidden; touch-action: pan-y; border-bottom: 4px solid var(--ink); }
+.stage-box { position: relative; order: 0; flex: none; width: 100%; height: 54vh; height: 54svh; min-height: 240px; overflow: hidden; touch-action: pan-y; border-bottom: 4px solid var(--ink); }
 .pan { position: absolute; left: 0; top: 0; }
 .stage { position: absolute; inset: 0; transform-origin: 50% 50%; }
 .layer { position: absolute; }
@@ -177,7 +177,7 @@ button { font: inherit; color: inherit; }
   border: 3px solid var(--ink); border-radius: 1.3em;
   font-family: var(--body); font-weight: 700; font-size: 16.5px; line-height: 1.15; text-align: center;
   box-shadow: 3px 4px 0 rgba(29, 20, 14, .9);
-  translate: var(--nudge, 0px) 0;
+  translate: var(--nudge, 0px) var(--nudgeY, 0px);
 }
 .bubble p { margin: 0; }
 .bubble .who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
