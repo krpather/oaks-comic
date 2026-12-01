@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+<defs>
+<path id="leaf" d="M0 0c10-8 26-6 30 4 8-6 20-2 20 8 10-2 18 8 12 16 10 4 10 18-2 20 6 8-2 20-14 16-2 10-16 12-22 4-8 8-22 2-20-8C-6 56-10 42 0 38-8 30-6 16 4 14-4 8-6 4 0 0z" />
+</defs>
+<path d="M20 40 C80 90 140 150 260 270" fill="none" stroke="#1d140e" stroke-width="14" stroke-linecap="round"/>
+<path d="M20 40 C80 90 140 150 260 270" fill="none" stroke="#6b4423" stroke-width="7" stroke-linecap="round"/>
+<g stroke="#1d140e" stroke-width="5" stroke-linejoin="round">
+<use href="#leaf" transform="translate(60 60) rotate(-20) scale(1.1)" fill="#4f8a2b"/>
+<use href="#leaf" transform="translate(120 100) rotate(60) scale(1.2)" fill="#6aa83a"/>
+<use href="#leaf" transform="translate(150 160) rotate(-40) scale(1.15)" fill="#4f8a2b"/>
+<use href="#leaf" transform="translate(205 190) rotate(70) scale(1.05)" fill="#6aa83a"/>
+<use href="#leaf" transform="translate(30 70) rotate(120) scale(.9)" fill="#3f7322"/>
+</g>
+<g stroke="#1d140e" stroke-width="5">
+<ellipse cx="190" cy="250" rx="16" ry="20" fill="#c4823c"/><path d="M172 240c0-12 8-16 18-16s18 4 18 16z" fill="#78502d"/>
+<ellipse cx="225" cy="232" rx="14" ry="18" fill="#c4823c"/><path d="M209 223c0-10 7-14 16-14s16 4 16 14z" fill="#78502d"/>
+</g>
+</svg>

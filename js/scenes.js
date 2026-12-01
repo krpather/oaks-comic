@@ -1,0 +1,176 @@
+/*
+ * THE RIGHTEOUS OAKS: scene data.
+ *
+ * All on-screen words come from docs/script.md (copied here). If the script changes, update the text below.
+ *
+ * Art: each scene is one finished 16:9 picture (assets/scenes/sN_bg.webp) with a few transparent cut-outs
+ * (assets/scenes/<src>.webp) laid exactly over their spot. The cut-outs' positions come from
+ * assets/scenes/manifest.json: { "s1_erik": { "x": left, "y": top, "w": width }, ... } in % of the 16:9 stage.
+ * The x/y/w written below are only fallbacks for when the manifest has no entry.
+ *
+ *   depth = parallax strength (keep cut-outs close to the background's 0.1 so they stay on their spot)
+ *   drag  = can be pulled around (springs back on release)
+ *   focus = which part of the picture (0-100 across) a portrait phone starts on; the rest is a sideways pan away
+ *
+ * Bubbles: { on: layerId | null, x, y (% of that layer's box, or of the stage when on is null),
+ *            tail: 'bl' | 'br' | 'tl' | 'tr' | 'r', size: 'small' | 'tiny', when: 'enter' | '<event name>' }
+ * The (x, y) point is where the tail tip touches. Bubbles are nudged sideways to stay on screen.
+ */
+window.SCENES = [
+  {
+    id: 's1', focus: 50,
+    title: 'The Brotherhood',
+    ref: 'Ecclesiastes 4:9–10',
+    verse: '“Two are better than one… If either of them falls down, one can help the other up.”',
+    caption: 'Two different personalities. Two matching bakkies. One brotherhood, built over years of faith, friendship and plenty of memories.',
+    takeaway: 'Never underestimate the gift of a godly friendship.',
+    hint: 'Pull Erik and Donovan apart',
+    sky: '#4a8fd4',
+    layers: [
+      { id: 'bg', src: 's1_bg', depth: 0.1, bg: true },
+      { id: 'erik', src: 's1_erik', x: 30, y: 25, w: 20, depth: 0.12, drag: true },
+      { id: 'donovan', src: 's1_donovan', x: 52, y: 25, w: 20, depth: 0.12, drag: true }
+    ],
+    bubbles: [
+      { id: 'b1', who: 'Erik', text: 'Bro, what a journey it’s been!', on: 'erik', x: 38, y: 3, tail: 'br' },
+      { id: 'b2', who: 'Donovan', text: 'And we’re only getting started!', on: 'donovan', x: 42, y: 3, tail: 'bl' },
+      { id: 'b3', who: 'Donovan', text: 'Mine’s the cleaner one.', on: 'donovan', x: 85, y: 32, tail: 'tl', size: 'small', delay: 0.9 },
+      { id: 'b4', who: 'Erik', text: 'Bru… they’re the same bakkie.', on: 'erik', x: 15, y: 42, tail: 'tr', size: 'small', delay: 0.9 }
+    ]
+  },
+  {
+    id: 's2', focus: 55,
+    title: 'Crossing the Red Sea',
+    ref: 'Exodus 14:22',
+    verse: '“The Israelites went through the sea on dry ground, with a wall of water on their right and on their left.”',
+    caption: 'Some people walk by faith. Others take a Hilux.',
+    takeaway: 'When the road ahead looks impossible, keep trusting God. He makes a way.',
+    hint: 'Chase the fish · pull the bakkie',
+    sky: '#3f8ee0',
+    layers: [
+      { id: 'bg', src: 's2_bg', depth: 0.1, bg: true },
+      { id: 'lifegroup', src: 's2_lifegroup', x: 0, y: 25, w: 20, depth: 0.11, drag: true },
+      { id: 'hilux', src: 's2_hilux', x: 2, y: 22, w: 75, depth: 0.12, drag: true },
+      { id: 'fish', src: 's2_fish_keanan', x: 80, y: 25, w: 18, depth: 0.12 }
+    ],
+    bubbles: [
+      { id: 'b1', who: 'Danielle', text: 'Babe… Google Maps says ‘turn around’.', on: 'hilux', x: 60, y: 6, tail: 'bl' },
+      { id: 'b2', who: 'Erik', text: 'God Maps says keep driving!', on: 'hilux', x: 30, y: 5, tail: 'br', delay: 0.6 },
+      { id: 'b3', who: 'Keanan-fish', text: 'Don’t mind me, just passing through!', on: 'fish', x: 25, y: 85, tail: 'tr', size: 'small', delay: 0.6 },
+      { id: 'b4', who: 'Life group', text: 'Wait for us!', on: 'lifegroup', x: 50, y: 0, tail: 'bl', size: 'small' }
+    ]
+  },
+  {
+    id: 's3', focus: 36,
+    title: 'The Walls of Jericho',
+    ref: 'Joshua 6:20',
+    verse: '“When the trumpets sounded, the army shouted, and at the sound of the trumpet… the wall collapsed.”',
+    caption: 'Seven days. Seven laps. One very loud vuvuzela.',
+    takeaway: 'Keep listening to God, even when the instructions don’t make sense.',
+    hint: 'Tap Erik’s vuvuzela',
+    sky: '#2f78d0',
+    wallArea: { x: 60, y: 6, w: 35, h: 42 }, // where the bricks fly from, in % of the stage
+    layers: [
+      { id: 'bg', src: 's3_bg', depth: 0.1, bg: true },
+      { id: 'danielle', src: 's3_danielle', x: 30, y: 35, w: 14, depth: 0.11, drag: true },
+      { id: 'erik', src: 's3_erik', x: 5, y: 20, w: 30, depth: 0.12, drag: true }
+    ],
+    hotspot: { on: 'erik', x: 87, y: 19, size: 20, label: 'Blow the vuvuzela' },
+    bubbles: [
+      { id: 'b1', who: 'Erik', text: 'They said trumpet. They didn’t say WHICH trumpet.', on: 'erik', x: 28, y: 20, tail: 'tl' },
+      { id: 'b2', who: 'Life group member', text: 'Lap seven, guys! LAP SEVEN!', on: null, x: 68, y: 48, tail: 'bl', size: 'small', delay: 0.6 },
+      { id: 'b3', who: 'Danielle', text: 'Erik!!', on: 'danielle', x: 70, y: 8, tail: 'bl', size: 'small', when: 'blow' }
+    ]
+  },
+  {
+    id: 's4', focus: 28,
+    title: 'David and Goliath',
+    ref: '1 Samuel 17:45',
+    verse: '“You come against me with sword and spear and javelin, but I come against you in the name of the LORD Almighty.”',
+    caption: 'Erik left the pistol in the holster. He brought something bigger.',
+    takeaway: 'It’s not the size of the challenge, it’s the God who stands with you.',
+    hint: 'Pull back the sling and let go',
+    sky: '#4f6fb0',
+    sling: { on: 'erik', x: 17, y: 6 }, // where the stone sits, in % of Erik's cut-out
+    layers: [
+      { id: 'bg', src: 's4_bg', depth: 0.1, bg: true },
+      { id: 'goliath', src: 's4_goliath', x: 55, y: 5, w: 35, depth: 0.11, drag: true },
+      { id: 'erik', src: 's4_erik', x: 8, y: 35, w: 28, depth: 0.12, drag: true }
+    ],
+    bubbles: [
+      { id: 'b1', who: 'Goliath', text: 'Is that… a SLINGSHOT?', on: 'goliath', x: 55, y: 6, tail: 'br' },
+      { id: 'b2', who: 'Erik', text: 'You’ve got a sword. I’ve got a Name.', on: 'erik', x: 42, y: 15, tail: 'bl', delay: 0.7 }
+    ]
+  },
+  {
+    id: 's5', focus: 55,
+    title: 'Donovan and the Lion',
+    ref: 'Daniel 6:22',
+    verse: '“My God sent his angel, and he shut the mouths of the lions.”',
+    caption: 'Daniel 6 — Donovan edition.',
+    takeaway: 'Stay faithful, even when the circumstances roar.',
+    hint: 'Pull the lion away from Donovan',
+    sky: '#3a2c24',
+    layers: [
+      { id: 'bg', src: 's5_bg', depth: 0.1, bg: true },
+      { id: 'lion', src: 's5_lion', x: 50, y: 15, w: 40, depth: 0.11, drag: true },
+      { id: 'donovan', src: 's5_donovan', x: 20, y: 10, w: 30, depth: 0.12, drag: true }
+    ],
+    bubbles: [
+      { id: 'b1', who: 'Donovan', text: 'Shhh. Not today, big guy.', on: 'donovan', x: 30, y: 15, tail: 'tr', when: 'shush' },
+      { id: 'b2', who: 'Lion', text: '…yes sir.', on: 'lion', x: 60, y: 13, tail: 'bl', size: 'tiny', when: 'yessir' }
+    ]
+  },
+  {
+    id: 's6', focus: 50,
+    title: 'The Armour of God',
+    ref: 'Ephesians 6:11',
+    verse: '“Put on the full armour of God, so that you can take your stand against the devil’s schemes.”',
+    caption: 'Fully kitted. Fully ready.',
+    takeaway: 'Stay grounded in His Word, strong in faith and purpose.',
+    hint: 'Drag the armour onto Donovan',
+    sky: '#5b3f86',
+    layers: [
+      { id: 'bg', src: 's6_bg', depth: 0.1, bg: true },
+      { id: 'donovan', src: 's6_donovan_armoured', x: 30, y: 5, w: 40, depth: 0.12, drag: true }
+    ],
+    // Ephesians 6:14–17. slot = where the piece flies to on Donovan, in % of his cut-out (centre x, centre y, width)
+    armour: [
+      { id: 'belt', src: 'belt', label: 'Belt of truth', slot: { x: 37, y: 47, w: 13 } },
+      { id: 'breastplate', src: 'breastplate', label: 'Breastplate of righteousness', slot: { x: 37, y: 31, w: 13 } },
+      { id: 'slops', src: 'slops', label: 'Feet fitted with the gospel of peace', slot: { x: 34, y: 88, w: 11 } },
+      { id: 'shield', src: 'shield', label: 'Shield of faith', slot: { x: 59, y: 45, w: 13 } },
+      { id: 'helmet', src: 'helmet', label: 'Helmet of salvation', slot: { x: 37, y: 9, w: 11 } },
+      { id: 'sword', src: 'sword', label: 'Sword of the Spirit, the Word of God', slot: { x: 14, y: 12, w: 6 } }
+    ],
+    bubbles: [
+      { id: 'b1', who: 'Donovan', text: 'You can never be too prepared, brother!', on: 'donovan', x: 42, y: 14, tail: 'tl', when: 'armed' },
+      { id: 'b2', who: 'Erik (off-panel)', text: 'Bro… slops?', on: null, edge: 'right', x: 98, y: 42, tail: 'r', size: 'small', offpanel: true, when: 'armed', delay: 1.2 },
+      { id: 'b3', who: 'Donovan', text: 'Feet fitted with readiness, bru.', on: 'donovan', x: 30, y: 80, tail: 'tr', size: 'small', when: 'armed', delay: 1.2 }
+    ]
+  },
+  {
+    id: 's7', focus: 50,
+    title: 'The Righteous Oaks',
+    ref: 'Isaiah 61:3',
+    verse: '“They will be called oaks of righteousness, a planting of the LORD for the display of His splendour.”',
+    caption: 'Whatever the next chapter holds, keep growing deep roots in Christ. Keep leaning into Him, trusting His timing and walking in the calling He has placed on your lives.',
+    takeaway: null,
+    hint: 'Tap the tree for acorns',
+    sky: '#6a3d78',
+    canopy: { x: 22, y: 4, w: 56, h: 18 },             // where acorns drop from, % of the stage
+    saplings: [15, 27, 36, 66, 75, 88], ground: 57,     // where saplings sprout (x %) and the ground line (y %)
+    layers: [
+      { id: 'bg', src: 's7_bg', depth: 0.1, bg: true },
+      { id: 'hilux_left', src: 's7_hilux_left', x: 2, y: 45, w: 22, depth: 0.11, drag: true },
+      { id: 'hilux_right', src: 's7_hilux_right', x: 76, y: 45, w: 22, depth: 0.11, drag: true },
+      { id: 'erik_donovan', src: 's7_erik_donovan', x: 35, y: 45, w: 30, depth: 0.12, drag: true }
+    ],
+    bubbles: [
+      { id: 'b1', who: 'Erik', text: 'Three, four years of memories, bro.', on: 'erik_donovan', x: 25, y: 5, tail: 'br', when: 'grown' },
+      { id: 'b2', who: 'Donovan', text: 'And plenty more adventures ahead.', on: 'erik_donovan', x: 75, y: 5, tail: 'bl', when: 'grown', delay: 0.8 }
+    ]
+  }
+];
+
+window.THANK_YOU = 'Erik and Donovan, thank you for the years you’ve poured into this life group. For the prayers, the laughter, the fellowship and the memories. Look around: the saplings growing in your shade are proof of what God did through you. This chapter may be closing, but we can’t wait to see what He has in store for your next one.';

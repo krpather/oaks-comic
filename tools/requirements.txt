@@ -1,0 +1,5 @@
+# For site/tools/process_art.py
+pillow>=10
+numpy>=1.24
+opencv-python-headless>=4.8   # optional but recommended (speck removal, watermark clean-up, faster flood fill)
+rembg[cpu]>=2.0.50            # optional: AI background removal (downloads a ~170 MB model on first run)

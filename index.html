@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <title>The Righteous Oaks</title>
+  <meta name="description" content="Seven Adventures. One Brotherhood. A New Chapter. A motion comic for Erik and Donovan.">
+  <meta name="theme-color" content="#2a1a0e">
+  <link rel="icon" href="assets/ui/acorn.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,400;0,700;1,700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#end">Skip to the thank-you note</a>
+
+  <main id="comic">
+    <!-- COVER -->
+    <section class="cover" id="cover" aria-labelledby="cover-title">
+      <div class="cover-rays" aria-hidden="true"></div>
+      <div class="leaves leaves-tl" aria-hidden="true"></div>
+      <div class="leaves leaves-br" aria-hidden="true"></div>
+      <div class="cover-inner">
+        <div class="sign">
+          <span class="nail nail-l" aria-hidden="true"></span>
+          <span class="nail nail-r" aria-hidden="true"></span>
+          <h1 id="cover-title" class="comic-title">The Righteous Oaks</h1>
+        </div>
+        <p class="subtitle">Seven Adventures. One Brotherhood. A New Chapter.</p>
+        <button class="btn btn-begin" id="begin" type="button">Tap to begin</button>
+        <p class="cover-tip">Pull the pictures around. Everything bounces back.</p>
+      </div>
+    </section>
+
+    <!-- SCENES are rendered here from js/scenes.js -->
+    <div id="scenes"></div>
+
+    <!-- END -->
+    <section class="end" id="end" aria-labelledby="end-title">
+      <div class="cover-rays" aria-hidden="true"></div>
+      <div class="end-inner">
+        <h2 id="end-title" class="comic-title end-title">Once an oak, always an oak.</h2>
+        <div class="parchment note">
+          <p id="thanks-note"></p>
+        </div>
+        <div class="end-actions">
+          <a class="btn" id="download-poster" href="assets/poster.jpg" download="The-Righteous-Oaks-poster.jpg">Download the poster</a>
+          <button class="btn btn-ghost" id="back-to-top" type="button">Read it again</button>
+        </div>
+      </div>
+      <div class="leaves leaves-bl" aria-hidden="true"></div>
+      <div class="leaves leaves-tr" aria-hidden="true"></div>
+    </section>
+  </main>
+
+  <nav class="dots" id="dots" aria-label="Chapters"></nav>
+
+  <noscript>
+    <p class="noscript">This comic needs JavaScript switched on to come alive.</p>
+  </noscript>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js" integrity="sha512-NcZdtrT77bJr4STcmsGAESr06BYGE8woZdSdEgqnpyqac7sugNO+Tr4bGwGF3MsnEkGKhU2KL2xh6Ec+BqsaHA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/Draggable.min.js" integrity="sha512-dgqdovLK5r/NMiV5YfWA0xC94DKGrm+6q1OZpuWHm+uBGLTck6wu58WAX9lmy8wec6cVnsgxbPJ60DtmNFnfgg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/InertiaPlugin.min.js" integrity="sha512-PEhxb+AivyFXL3zZnE/TwS4sgWRDZRF7aTGVGkiF7ej++sMKTtN+ZfrEo8lPxrfMIOws/1RkVc1Apua29ktRwg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/ScrollTrigger.min.js" integrity="sha512-P2IDYZfqSwjcSjX0BKeNhwRUH8zRPGlgcWl5n6gBLzdi4Y5/0O4zaXrtO4K9TZK6Hn1BenYpKowuCavNandERg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="js/scenes.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/interactions.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
