@@ -13,7 +13,6 @@
 
   // cover: ask for tilt permission (iOS needs a tap for it), then jump into chapter 1
   document.getElementById('begin').addEventListener('click', async () => {
-    C.enableGyro();
     go(C.list[0].el);
   });
   document.getElementById('back-to-top').addEventListener('click', () => go(document.getElementById('cover')));
@@ -49,7 +48,7 @@
   // gentle entrance for the cover and end
   if (!C.reduced) {
     window.gsap.from('.sign', { y: -120, rotation: -10, duration: 1.2, ease: 'bounce.out' });
-    window.gsap.from(['.subtitle', '.btn-begin', '.cover-tip'], { autoAlpha: 0, y: 20, stagger: 0.15, delay: 0.8, duration: 0.6 });
+    window.gsap.from(['.btn-begin'], { autoAlpha: 0, y: 20, stagger: 0.15, delay: 0.8, duration: 0.6 });
     window.gsap.from(['.end-title', '.note', '.end-actions'], {
       autoAlpha: 0, y: 40, stagger: 0.2, duration: 0.8, ease: 'back.out(1.6)',
       scrollTrigger: { trigger: '#end', start: 'top 60%' }

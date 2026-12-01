@@ -93,7 +93,7 @@ window.SCENES = [
     takeaway: 'It’s not the size of the challenge, it’s the God who stands with you.',
     hint: 'Pull back the sling and let go',
     sky: '#4f6fb0',
-    sling: { on: 'erik', x: 37, y: 3.5 }, // where the stone sits, in % of Erik's cut-out
+    sling: { on: 'erik', x: 35, y: 2.2 } /* = the sling pouch at ~23%, 6.5% of the picture */, // where the stone sits, in % of Erik's cut-out
     layers: [
       { id: 'bg', src: 's4_bg', depth: 0.1, bg: true },
       { id: 'goliath', src: 's4_goliath', x: 55, y: 5, w: 35, depth: 0.11, drag: true },
@@ -111,15 +111,16 @@ window.SCENES = [
     verse: '“My God sent his angel, and he shut the mouths of the lions.”',
     caption: 'Daniel 6 — Donovan edition.',
     takeaway: 'Stay faithful, even when the circumstances roar.',
-    hint: 'Pull the lion — then let go',
+    hint: 'Tap the lion',
+    donovanAt: 26, // where Donovan is in the background art (% across), for the camera
     lionHint: { x: 22, y: 38 }, // pulsing ring on the lion (% of the lion cut-out)
     sky: '#3a2c24',
     layers: [
       { id: 'bg', src: 's5_bg', depth: 0.1, bg: true },
-      { id: 'lion', src: 's5_lion', x: 50, y: 15, w: 40, depth: 0.12, drag: true }
+      { id: 'lion', src: 's5_lion', x: 50, y: 15, w: 40, depth: 0.12 }
     ],
     bubbles: [
-      { id: 'b1', who: 'Donovan', text: 'Shhh. Not today, big guy.', on: null, x: 46, y: 30, tail: 'br', when: 'shush' },
+      { id: 'b1', who: 'Donovan', text: 'Shhh. Not today, big guy.', on: null, x: 30, y: 24, tail: 'bl', when: 'shush' },
       { id: 'b2', who: 'Lion', text: '…yes sir.', on: 'lion', x: 22, y: 46, tail: 'tl', size: 'tiny', when: 'yessir' }
     ]
   },

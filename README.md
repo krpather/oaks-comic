@@ -9,7 +9,7 @@ You can pull every character and prop around, and each one springs back with a w
 | 2 | Crossing the Red Sea | Scrolling in parts the sea; push the water walls further apart. The Keanan-fish follows your finger or cursor inside the right-hand wall. |
 | 3 | The Walls of Jericho | Tap the vuvuzela: sound rings, a (synthesised) vuvuzela blast, screen shake, then the wall breaks into chunks and turns to rubble. |
 | 4 | David and Goliath | Pull the stone back (a dotted line shows the arc) and let go. A hit knocks Goliath out and he topples. You can also just tap the stone to auto-aim. |
-| 5 | Donovan and the Lion | Drag the lion’s jaw open (it roars); let go and it snaps shut on “Shhh. Not today, big guy.” and “…yes sir.” |
+| 5 | Donovan and the Lion | Tap the lion: the camera swings to Donovan for “Shhh. Not today, big guy.”, then back to the lion for “…yes sir.” |
 | 6 | The Armour of God | Drag the six pieces from the tray onto Donovan (or tap them). Each snaps on and shows its Ephesians 6 label. All six: celebration. |
 | 7 | The Righteous Oaks | The oak grows as you scroll in, acorns fall and each one sprouts a sapling. Tap the oak for more acorns. |
 
@@ -42,7 +42,7 @@ site/
   index.html            cover, scene container, end page
   css/style.css         all styles (portrait first, then landscape/desktop)
   js/scenes.js          ALL scene data: text, layers, positions, bubbles, interaction settings
-  js/engine.js          layout, lazy loading, drag + spring, parallax, bubbles, layout mode
+  js/engine.js          layout, lazy loading, drag + spring, panning, bubbles, layout mode
   js/interactions.js    the seven signature interactions
   js/main.js            cover button, chapter dots, end page
   assets/scenes/        finished scene pictures, cut-outs and manifest.json
@@ -66,7 +66,8 @@ Each scene is a finished 16:9 picture, `assets/scenes/sN_bg.webp`. The draggable
 - **A missing cut-out** is hidden quietly, and the browser console names the file. Open `?layout` to see missing layers as pink boxes.
 - **Small props** (sling stone, acorns, armour icons, sapling) are in `assets/props/`. Sound rings, flying bricks, sparkles, stars and confetti are drawn in code.
 - **Settings tied to the drawings** live in `js/scenes.js`: bubble anchor points, the vuvuzela `hotspot` (s3), `wallArea` where bricks fly from (s3), the `sling` stone position (s4), the armour `slot`s on Donovan (s6), and the `canopy`, `saplings` and `ground` line (s7).
-- **Phones held upright** show the picture at about 60% of the screen height, wider than the screen. You look around with a one-finger sideways drag (with inertia) or by tilting the phone after “Tap to begin”. `focus` sets where each scene starts. Dragging a cut-out always wins over panning. Captions, Scripture and the takeaway sit below the picture.
+- **Phones held upright** show the full height of each picture at 54% of the screen height (never cropped top or bottom), wider than the screen. You look around with a one-finger sideways swipe (with inertia); vertical swipes always scroll the page. `focus` sets where each scene starts, and the camera glides to the action (the Jericho wall, the flying stone, Donovan and the lion). Cut-outs only wobble sideways when pulled. Captions, Scripture and the takeaway sit below the picture.
+- **Speech bubbles on phones** play one at a time, each held for its reading time (at least 2.5 s), starting about half a second after the picture is in view. They replay only after the chapter has scrolled fully away and back. Lines from an interaction cut in ahead of the opening lines.
 
 ### Interactions with the real art
 
@@ -74,7 +75,7 @@ Each scene is a finished 16:9 picture, `assets/scenes/sN_bg.webp`. The draggable
 2. The Keanan-fish follows your finger or cursor. Pull the bakkie and it springs back.
 3. Tap Erik (or his vuvuzela) for sound rings, the vuvuzela blast and screen shake. Bricks then burst off the wall, and on phones the camera swings over to watch.
 4. Pull the stone back and let go, or tap it to auto-aim. The camera follows the stone. A hit topples Goliath with circling stars. Tap “Again” to stand him up.
-5. Pull the lion away from Donovan: it shakes and roars. Let go: “Shhh. Not today, big guy.” then “…yes sir.”
+5. Tap the lion: the camera swings to Donovan for “Shhh. Not today, big guy.”, then back to the lion for “…yes sir.”
 6. Donovan starts grey. Each armour piece dragged on (or tapped) flies in, shows its Ephesians 6 label and brings back some colour. All six: full colour, a burst, confetti and the bubbles.
 7. Acorns drop from the oak and each sprouts a sapling. Tap the tree for more acorns.
 
@@ -82,7 +83,7 @@ Each scene is a finished 16:9 picture, `assets/scenes/sN_bg.webp`. The draggable
 
 ## Deploy to GitHub Pages (free)
 
-GitHub Pages serves a static folder over HTTPS, which the phone tilt effect needs. Only the contents of `site/` go online: never upload the reference photos, `art/raw/` or `docs/`.
+GitHub Pages serves a static folder over HTTPS. Only the contents of `site/` go online: never upload the reference photos, `art/raw/` or `docs/`.
 
 ### Option A: a small repo that holds just the site (simplest)
 
@@ -142,7 +143,7 @@ Swap the art, commit and push. Pages redeploys on its own. If phones keep showin
 
 ## Notes
 
-- **Phones:** see the art section above. Tapping “Tap to begin” asks iOS for motion permission, which drives the tilt panning. On desktop the mouse adds a very slight parallax.
-- **Reduced motion:** with “Reduce motion” switched on, the parallax, shakes, wobbles and falling debris are skipped. Every interaction still works and lands in its final state.
+- **Phones:** see the art section above. There is no tilt or motion effect, and no permission prompt.
+- **Reduced motion:** with “Reduce motion” switched on, the shakes, wobbles, camera glides and falling debris are skipped. Every interaction still works and lands in its final state.
 - **Weight:** a few MB of WebP in total, loaded chapter by chapter as you scroll.
 - **Sound:** the only sound is the vuvuzela in chapter 3, synthesised in the browser when you tap it. There are no audio files.

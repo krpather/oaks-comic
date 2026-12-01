@@ -401,7 +401,8 @@
   }
 
   /* ================================================== 5. Donovan and the Lion
-     A pulsing ring says "pull me". Pull the lion: big ROOAAARRR, shake. Let go: big "SHHH!" and the bubbles. */
+     Tap the lion: it bristles, the camera swings to Donovan for "Shhh. Not today, big guy.",
+     then eases back toward the lion for its tiny "…yes sir." */
   H.s5 = {
     init(rt) {
       const st = rt.state, L = rt.layers.lion, h = rt.data.lionHint;
@@ -409,43 +410,34 @@
       Object.assign(ring.style, { left: h.x - 12 + '%', top: h.y + '%', width: '24%', aspectRatio: '1', translate: '0 -50%' });
       L.inner.append(ring);
       st.ring = ring;
-      C.makeDraggable(rt, 'lion', {
-        onPress() { st.roared = false; gsap.to(ring, { autoAlpha: 0, duration: 0.2 }); },
-        onDrag(d) { if (!st.roared && Math.hypot(d.x, d.y) > rt.W * 0.01) roar(rt); },
-        onRelease(d, vx, vy) {
-          C.springBack(L.inner, vx, vy);
-          if (st.roared) gsap.delayedCall(C.reduced ? 0 : 0.25, () => shush(rt));
-          return false;
-        },
-        onClick() {
-          C.dismissHint(rt);
-          gsap.to(ring, { autoAlpha: 0, duration: 0.2 });
-          roar(rt);
-          gsap.delayedCall(C.reduced ? 0.2 : 0.9, () => shush(rt));
-        }
-      });
+      const btn = el('button', { class: 'hotspot-cover', type: 'button', 'aria-label': 'Tap the lion' });
+      Object.assign(btn.style, { position: 'absolute', inset: '0', background: 'transparent', border: '0', cursor: 'pointer', touchAction: 'pan-y' });
+      L.inner.append(btn);
+      btn.addEventListener('click', () => tapLion(rt));
     }
   };
-  function roar(rt) {
+  function tapLion(rt) {
     const st = rt.state, L = rt.layers.lion;
-    st.roared = true;
-    C.hush(rt, 'b1'); C.hush(rt, 'b2');
-    const r = C.rectIn(rt, L.img);
-    // keep the burst on screen
-    const x = clamp(r.x + r.w * 0.4, -rt.offX + rt.bw * 0.3, -rt.offX + rt.bw * 0.7);
-    C.sfx(rt, 'ROOAAARRR!', x, r.y + r.h * 0.22, { rot: -8, hold: 0.7, size: 'clamp(2.6rem, 11vw, 6rem)' });
-    C.shake(rt, rt.W * 0.012, 0.7);
-    if (!C.reduced) gsap.fromTo(L.img, { x: -6, rotation: -2 }, { x: 6, rotation: 2, duration: 0.04, repeat: 17, yoyo: true, onComplete: () => gsap.set(L.img, { x: 0, rotation: 0 }) });
-  }
-  function shush(rt) {
-    const L = rt.layers.lion;
-    const r = C.rectIn(rt, L.img);
-    const x = clamp(r.x + r.w * 0.05, -rt.offX + rt.bw * 0.25, -rt.offX + rt.bw * 0.75);
-    C.sfx(rt, 'SHHH!', x, r.y + r.h * 0.5, { rot: 6, hold: 0.8, size: 'clamp(2.2rem, 9vw, 4.5rem)' });
-    if (!C.reduced) gsap.fromTo(L.img, { x: -2 }, { x: 2, duration: 0.05, repeat: 15, yoyo: true, delay: 1.1, onComplete: () => gsap.set(L.img, { x: 0 }) });
-    C.say(rt, 'b1', 0.5);
-    C.say(rt, 'b2', 1.5);
-    gsap.delayedCall(4, () => gsap.to(rt.state.ring, { autoAlpha: 1, duration: 0.4 }));
+    if (st.busy) return;
+    st.busy = true;
+    C.dismissHint(rt);
+    gsap.to(st.ring, { autoAlpha: 0, duration: 0.2 });
+    C.quiet(rt);
+    if (!C.reduced) gsap.fromTo(L.img, { x: -4, rotation: -1.5 }, { x: 4, rotation: 1.5, duration: 0.05, repeat: 9, yoyo: true, onComplete: () => gsap.set(L.img, { x: 0, rotation: 0 }) });
+    const phone = rt.minX < 0;
+    if (phone) C.panTo(rt, rt.data.donovanAt + 12, 0.9);       // swing over to Donovan
+    gsap.delayedCall(phone ? 0.95 : 0.3, () => {
+      const r = C.rectIn(rt, L.img);
+      C.sfx(rt, 'SHHH!', clamp(r.x - rt.W * 0.04, -rt.offX + rt.bw * 0.25, -rt.offX + rt.bw * 0.75), r.y + r.h * 0.45, { rot: 6, hold: 0.8, size: 'clamp(2rem, 8vw, 4rem)' });
+      C.say(rt, 'b1');
+      C.say(rt, 'b2', phone ? 0 : 2.2); // phones: queued to follow "Shhh"
+    });
+    const t2 = (phone ? 0.95 : 0.3) + Math.max(2.5, 1.8 + 0.06 * 25) + 0.4;
+    if (phone) gsap.delayedCall(t2 - 0.6, () => C.panTo(rt, rt.data.focus, 0.8)); // ease back toward the lion
+    gsap.delayedCall(t2, () => {
+      if (!C.reduced) gsap.fromTo(L.img, { x: -2 }, { x: 2, duration: 0.05, repeat: 11, yoyo: true, onComplete: () => gsap.set(L.img, { x: 0 }) });
+    });
+    gsap.delayedCall(t2 + 3.2, () => { st.busy = false; gsap.to(st.ring, { autoAlpha: 1, duration: 0.4 }); });
   }
 
   /* ================================================== 6. The Armour of God

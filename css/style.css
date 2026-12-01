@@ -23,7 +23,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-snap-type: y proximity; }
+html { -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; }
 body {
   margin: 0;
   background: #2a1a0e;
@@ -79,7 +79,7 @@ button { font: inherit; color: inherit; }
 /* ---------- cover ---------- */
 .cover, .end {
   position: relative; min-height: 100vh; min-height: 100svh;
-  display: grid; place-items: center; overflow: hidden; scroll-snap-align: start;
+  display: grid; place-items: center; overflow: hidden;
   background: radial-gradient(120% 80% at 50% 110%, #ffcf6e 0%, #f08a3a 35%, #7e3a6e 70%, #2c2050 100%);
   padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
   text-align: center;
@@ -108,7 +108,7 @@ button { font: inherit; color: inherit; }
 .nail-l { left: 12px; } .nail-r { right: 12px; }
 .cover .comic-title { font-size: clamp(3rem, 15vw, 7.2rem); }
 .subtitle { margin: 40px 0 0; font-size: clamp(1.05rem, 4.4vw, 1.5rem); color: var(--white); text-shadow: 2px 2px 0 var(--ink); max-width: 22em; }
-.btn-begin { font-size: 2rem; margin-top: 6px; animation: nudge 2.2s ease-in-out infinite; }
+.btn-begin { font-size: 2rem; margin-top: 40px; animation: nudge 2.2s ease-in-out infinite; }
 .cover-tip { margin: 0; color: #ffe9b8; font-size: .95rem; text-shadow: 1px 1px 0 var(--ink); }
 
 .leaves { position: absolute; width: min(46vw, 300px); aspect-ratio: 1; pointer-events: none; z-index: 1;
@@ -121,8 +121,7 @@ button { font: inherit; color: inherit; }
 /* ---------- scene chapters ---------- */
 .scene {
   position: relative; min-height: 100vh; min-height: 100svh;
-  scroll-snap-align: start; overflow: hidden;
-  content-visibility: auto; contain-intrinsic-size: auto 100vh; /* skip painting chapters that are off screen */
+  overflow: hidden;
   background: var(--sky-top, #3a8ad8);
   border-top: 4px solid var(--ink);
 }
@@ -161,7 +160,7 @@ button { font: inherit; color: inherit; }
 .layer-inner { position: relative; width: 100%; transform-origin: 50% 85%; }
 .layer img { width: 100%; height: auto; pointer-events: none; }
 .layer.flip img { transform: scaleX(-1); }
-.layer.is-drag .layer-inner { cursor: grab; touch-action: none; }
+.layer.is-drag .layer-inner { cursor: grab; touch-action: pan-y; }
 .layer.is-drag.dragging .layer-inner { cursor: grabbing; }
 .layer.dragging img { filter: drop-shadow(6px 10px 0 rgba(29, 20, 14, .35)); }
 .layer img.swap { position: absolute; left: 0; top: 0; opacity: 0; }

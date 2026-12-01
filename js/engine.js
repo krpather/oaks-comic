@@ -195,19 +195,16 @@
     const bw = rt.box.clientWidth, bh = rt.box.clientHeight;
     if (!bw || !bh) return;
     let sw, sh;
-    if (Comic.portrait) {
-      // phones held upright: full-height art, wider than the screen, panned sideways
-      sh = bh; sw = (sh * 16) / 9;
-      if (sw < bw) { sw = bw; sh = (sw * 9) / 16; }
-    } else {
-      sw = Math.max(bw, (bh * 16) / 9); sh = (sw * 9) / 16;
-    }
-    const top = (bh - sh) * 0.5;
+    // The full height of the 16:9 picture is ALWAYS shown; only the sides are cropped (and panned) on phones.
+    sh = bh; sw = (sh * 16) / 9;
+    if (!Comic.portrait && sw > bw + 2) { sw = bw; sh = (sw * 9) / 16; } // landscape box is 16:9 already
+    const top = Math.max(0, (bh - sh) * 0.5);
     const minX = bw - sw < -2 ? bw - sw : 0; // ignore sub-pixel slack
     let x;
-    if (!rt.W || rt.W === 1) x = bw / 2 - (sw * (rt.data.focus != null ? rt.data.focus : 50)) / 100;
+    if (sw <= bw + 2) x = (bw - sw) / 2; // narrower than the box: centre it, no panning
+    else if (!rt.W || rt.W === 1) x = bw / 2 - (sw * (rt.data.focus != null ? rt.data.focus : 50)) / 100;
     else x = gsap.getProperty(rt.pan, 'x') * (sw / rt.W) + (bw - (rt.bw || bw)) / 2;
-    x = clamp(x, minX, 0);
+    if (sw > bw + 2) x = clamp(x, minX, 0);
     Object.assign(rt.pan.style, { width: sw + 'px', height: sh + 'px', top: top + 'px' });
     gsap.set(rt.pan, { x });
     rt.W = sw; rt.H = sh; rt.offX = x; rt.offY = top; rt.bw = bw; rt.bh = bh; rt.minX = minX;
@@ -274,10 +271,6 @@
     const gp = gsap.getProperty;
     Comic.list.forEach((rt) => {
       if (!rt.visible) return;
-      const P = rt.panDrag;
-      if (Comic.gyro && !Comic.reduced && rt.minX < 0 && P && !P.isPressed && !P.isThrowing && Math.abs(Comic.tilt.x) > 0.04) {
-        gsap.set(rt.pan, { x: clamp(gp(rt.pan, 'x') + Comic.tilt.x * 7, rt.minX, 0) });
-      }
       rt.offX = gp(rt.pan, 'x');
       for (const id in rt.bubbles) {
         const B = rt.bubbles[id];
@@ -400,7 +393,8 @@
     const range = () => rt.W * (opts.range || 0.025);
     let moved = false;
     const dr = window.Draggable.create(t, {
-      type: opts.type || 'x,y',
+      type: opts.type || 'x', // sideways wobble only, so vertical swipes always scroll the page
+      allowNativeTouchScrolling: true,
       edgeResistance: 0.92,
       dragResistance: 0.05,
       minimumMovement: 4,
@@ -445,47 +439,44 @@
   Comic.makeDraggable = makeDraggable;
 
   /* ---------------------------------------------------------- bubbles, hints, fx */
-  // Phones held upright: bubbles play ONE at a time, each for a few seconds, then make way for the next,
-  // so they never overlap and always fit in the visible part of the art. A scene's opening lines loop.
-  const HOLD = 2.8;
-  function pump(rt) {
-    if (rt.pumpT) return;
-    const now = performance.now() / 1000;
-    if (rt.cur && now - rt.curAt < HOLD) {
-      rt.pumpT = gsap.delayedCall(HOLD - (now - rt.curAt), () => { rt.pumpT = null; pump(rt); });
-      return;
-    }
-    if (rt.cur) { const c = rt.cur; rt.cur = null; hush(rt, c); }
-    let next = rt.q && rt.q.shift();
-    // skip lines whose speaker is panned out of view (they come round again on the next loop)
-    while (next && offView(rt, rt.bubbles[next])) next = rt.q.shift();
-    if (next) {
-      rt.cur = next; rt.curAt = now;
-      showBubble(rt, next, 0.2);
-      rt.pumpT = gsap.delayedCall(HOLD + 0.2, () => { rt.pumpT = null; pump(rt); });
-    } else if (rt.loop && rt.loop.length && rt.visible) {
-      rt.pumpT = gsap.delayedCall(1.6, () => { rt.pumpT = null; rt.q = rt.loop.slice(); pump(rt); });
-    }
-  }
+  // Phones held upright: bubbles play ONE at a time, each long enough to read, then make way for the next,
+  // so they never overlap and always fit in the visible part of the art. Lines from an interaction
+  // (lion, armour, Goliath, Jericho…) cut in cleanly ahead of the opening chatter.
+  const GAP = 0.35;
+  const holdFor = (rt, id) => Math.max(2.5, 1.8 + 0.06 * rt.bubbles[id].data.text.length);
   function offView(rt, B) {
     if (B.data.edge === 'right') return false;
     const sx = rt.offX + (B.ax || 0);
     return sx < -24 || sx > rt.bw + 24;
   }
-  function queue(rt, ids, loop) {
+  function pump(rt) {
+    if (rt.pumpT) return;
+    if (rt.cur) { // finish the current line, pause, then the next
+      const c = rt.cur; rt.cur = null; hush(rt, c);
+      rt.pumpT = gsap.delayedCall(GAP, () => { rt.pumpT = null; pump(rt); });
+      return;
+    }
+    let next = rt.q && rt.q.shift();
+    while (next && !rt.evt && offView(rt, rt.bubbles[next])) next = rt.q.shift(); // speaker panned out of view: skip
+    if (!next) { rt.evt = false; return; }
+    rt.cur = next;
+    showBubble(rt, next, 0);
+    rt.pumpT = gsap.delayedCall(holdFor(rt, next) + 0.3, () => { rt.pumpT = null; pump(rt); });
+  }
+  function queue(rt, ids, evt) {
     if (rt.pumpT) { rt.pumpT.kill(); rt.pumpT = null; }
     if (rt.cur) { const c = rt.cur; rt.cur = null; hush(rt, c); }
     rt.q = ids.slice();
-    if (loop !== undefined) rt.loop = loop;
+    rt.evt = !!evt;
     pump(rt);
   }
-  Comic.quiet = (rt) => { // stop the phone bubble conversation (e.g. while aiming the sling)
+  Comic.quiet = (rt) => { // stop all speech in a scene (e.g. while aiming the sling, or when it scrolls away)
     if (rt.pumpT) { rt.pumpT.kill(); rt.pumpT = null; }
-    rt.q = []; rt.loop = null;
+    rt.q = []; rt.evt = false;
     for (const id in rt.bubbles) hush(rt, id);
     rt.cur = null;
   };
-  Comic.resumeTalk = (rt) => { if (Comic.portrait && rt.loop && !rt.pumpT && !rt.cur) pump(rt); };
+  Comic.resumeTalk = () => {};
 
   function showBubble(rt, id, delay) {
     const B = rt.bubbles[id];
@@ -499,15 +490,8 @@
     if (!rt.bubbles[id]) return;
     if (Comic.portrait) {
       const go = () => {
-        // an event line cuts into the looping chatter; otherwise it waits its turn
-        const cutIn = rt.loop && (!rt.cur || rt.loop.includes(rt.cur)) && !rt.loop.includes(id);
-        if (cutIn) {
-          rt.q = [id]; rt.curAt = 0;
-          if (rt.pumpT) { rt.pumpT.kill(); rt.pumpT = null; }
-        } else {
-          rt.q = (rt.q || []).filter((k) => k !== id); rt.q.push(id);
-        }
-        pump(rt);
+        if (rt.evt && (rt.cur || (rt.q && rt.q.length))) { rt.q = (rt.q || []).filter((k) => k !== id); rt.q.push(id); pump(rt); }
+        else queue(rt, [id], true);
       };
       if (delay) gsap.delayedCall(delay, go); else go();
       return;
@@ -527,7 +511,7 @@
   function sayWhen(rt, when) {
     const ids = (rt.data.bubbles || []).filter((b) => (b.when || 'enter') === when).map((b) => b.id);
     if (Comic.portrait) {
-      if (ids.length) queue(rt, ids, ids);
+      if (ids.length) queue(rt, ids, when !== 'enter');
       return 0.6;
     }
     let t = 0;
@@ -596,64 +580,7 @@
     return tl;
   };
 
-  /* ---------------------------------------------------------- parallax */
-  function initParallax() {
-    if (Comic.reduced) return;
-    Comic.list.forEach((rt) => {
-      for (const id in rt.layers) {
-        const L = rt.layers[id];
-        L.qx = gsap.quickTo(L.el, 'x', { duration: 0.8, ease: 'power3' });
-        L.qy = gsap.quickTo(L.el, 'y', { duration: 0.8, ease: 'power3' });
-      }
-    });
-    let last = '';
-    gsap.ticker.add(() => {
-      const key = Comic.tilt.x.toFixed(3) + ',' + Comic.tilt.y.toFixed(3);
-      if (key === last) return;
-      last = key;
-      Comic.list.forEach((rt) => {
-        if (!rt.visible) return;
-        for (const id in rt.layers) {
-          const L = rt.layers[id];
-          L.qx(Comic.tilt.x * L.depth * rt.W * 0.02);
-          L.qy(Comic.tilt.y * L.depth * rt.H * 0.02);
-        }
-      });
-    });
-    window.addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse' || Comic.gyro) return;
-      Comic.tilt.x = (e.clientX / innerWidth - 0.5) * -2;
-      Comic.tilt.y = (e.clientY / innerHeight - 0.5) * -2;
-    }, { passive: true });
-  }
-
-  Comic.enableGyro = async function () {
-    if (Comic.reduced || typeof window.DeviceOrientationEvent === 'undefined') return false;
-    const DOE = window.DeviceOrientationEvent;
-    try {
-      if (typeof DOE.requestPermission === 'function') {
-        const res = await DOE.requestPermission();
-        if (res !== 'granted') return false;
-      } else if (!matchMedia('(pointer: coarse)').matches) {
-        return false; // desktop: the mouse does the parallax
-      }
-    } catch (e) { return false; }
-    let base = null;
-    window.addEventListener('deviceorientation', (e) => {
-      if (e.beta == null || e.gamma == null) return;
-      const ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
-      let gx = e.gamma, gy = e.beta;
-      if (ang === 90) { gx = e.beta; gy = -e.gamma; } else if (ang === -90 || ang === 270) { gx = -e.beta; gy = e.gamma; }
-      if (!base) base = { x: gx, y: gy };
-      // let the resting position drift so whatever angle you hold the phone at becomes "centre"
-      base.x += (gx - base.x) * 0.01;
-      base.y += (gy - base.y) * 0.01;
-      Comic.gyro = true;
-      Comic.tilt.x = clamp((gx - base.x) / 18, -1, 1) * -1;
-      Comic.tilt.y = clamp((gy - base.y) / 18, -1, 1) * -1;
-    });
-    return true;
-  };
+  // (no tilt/gyro or pointer parallax: on phones it made the art jitter)
 
   /* ---------------------------------------------------------- intro on scroll-in */
   function prepIntro(rt) {
@@ -667,7 +594,6 @@
     const h = Comic.hooks[rt.id];
     if (Comic.reduced) {
       gsap.set([rt.caption, rt.takeaway].filter(Boolean), { autoAlpha: 1, x: 0, rotation: 0, scaleX: 1 });
-      sayWhen(rt, 'enter');
       Comic.showHint(rt);
       if (h && h.enter) h.enter(rt);
       return;
@@ -678,7 +604,7 @@
       const x = gsap.getProperty(rt.pan, 'x');
       gsap.fromTo(rt.pan, { x: clamp(x + rt.bw * 0.12, rt.minX, 0) }, { x, duration: 1.4, ease: 'power2.out', onUpdate: () => { rt.offX = gsap.getProperty(rt.pan, 'x'); } });
     }
-    const t = sayWhen(rt, 'enter') + 0.3;
+    const t = 0.8;
     if (rt.takeaway) gsap.to(rt.takeaway, { autoAlpha: 1, scaleX: 1, duration: 0.7, delay: t + 0.5, ease: 'back.out(1.7)' });
     gsap.delayedCall(t + 1.1, () => Comic.showHint(rt));
     if (h && h.enter) h.enter(rt);
@@ -776,33 +702,53 @@
       entries.forEach((en) => {
         const rt = Comic.scenes[en.target.id];
         rt.visible = en.isIntersecting;
-        if (rt.visible) Comic.resumeTalk(rt);
         const h = Comic.hooks[rt.id];
         if (h && h.visible) h.visible(rt, en.isIntersecting);
       });
     });
+    // speech starts ~0.5s after the art has settled in view, and only replays once the scene has left completely
+    const talk = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        const rt = Comic.list.find((r) => r.box === en.target);
+        if (!rt) return;
+        if (!en.isIntersecting) {
+          if (rt.talked) { rt.talked = false; if (rt.talkT) rt.talkT.kill(); Comic.quiet(rt); }
+        } else if (en.intersectionRatio >= 0.6 && !rt.talked) {
+          rt.talked = true;
+          rt.talkT = gsap.delayedCall(0.5, () => sayWhen(rt, 'enter'));
+        }
+      });
+    }, { threshold: [0, 0.6] });
     Comic.list.forEach((rt) => {
       io.observe(rt.el);
       vis.observe(rt.el);
+      talk.observe(rt.box);
       window.ScrollTrigger.create({
         trigger: rt.el, start: 'top 60%', end: 'bottom 40%',
         onEnter: () => playIntro(rt), onEnterBack: () => playIntro(rt)
       });
     });
 
-    initParallax();
     gsap.ticker.add(sceneTick);
 
     // every art panel re-lays itself out whenever its box changes size (rotation, URL bar, fonts…)
     if (window.ResizeObserver) {
       const ro = new ResizeObserver((entries) => entries.forEach((en) => {
         const rt = Comic.list.find((r) => r.box === en.target);
-        if (rt) relayoutSoon(rt);
+        if (!rt) return;
+        if (Math.abs(rt.box.clientWidth - rt.bw) < 2 && Math.abs(rt.box.clientHeight - rt.bh) < 2) return;
+        relayoutSoon(rt);
       }));
       Comic.list.forEach((rt) => ro.observe(rt.box));
     }
-    let rz;
+    // Mobile URL bars resize the window while scrolling. Only a real width/orientation change re-lays things out,
+    // so the page never jumps mid-scroll.
+    window.ScrollTrigger.config({ ignoreMobileResize: true });
+    let rz, lastW = innerWidth, lastP = Comic.portrait;
     const onResize = () => {
+      const p = !landscapeMQ.matches;
+      if (Math.abs(innerWidth - lastW) < 2 && p === lastP) return;
+      lastW = innerWidth; lastP = p;
       cancelAnimationFrame(rz);
       rz = requestAnimationFrame(() => { layoutAll(); window.ScrollTrigger.refresh(); });
     };
