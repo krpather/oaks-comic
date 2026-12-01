@@ -49,8 +49,8 @@
       };
       rt.box.addEventListener('pointermove', track, { passive: true });
       rt.box.addEventListener('pointerdown', track, { passive: true });
-      F.qx = gsap.quickTo(F.inner, 'x', { duration: C.reduced ? 0.01 : 0.9, ease: 'power3' });
-      F.qy = gsap.quickTo(F.inner, 'y', { duration: C.reduced ? 0.01 : 0.9, ease: 'power3' });
+      F.qx = gsap.quickTo(F.inner, 'x', { duration: C.reduced ? 0.01 : 1.3, ease: 'power2' });
+      F.qy = gsap.quickTo(F.inner, 'y', { duration: C.reduced ? 0.01 : 1.3, ease: 'power2' });
       let lastX = null, face = 1;
       const facesLeft = rt.data.fishFaces !== 'right';
       st.fishTick = () => {
@@ -61,11 +61,13 @@
         let tx, ty;
         if (st.ptr && now - st.ptrT < 3000) { tx = st.ptr.x; ty = st.ptr.y; }
         else { const t = now / 1000; tx = hx + Math.sin(t * 0.6) * rt.W * 0.025; ty = hy + Math.sin(t * 0.9) * rt.H * 0.03; }
-        const vx0 = -rt.offX + fw * 0.45, vx1 = -rt.offX + rt.bw - fw * 0.45; // stay on screen
-        tx = vx1 < vx0 ? vx0 : clamp(tx, vx0, vx1);
-        ty = clamp(ty, fh * 0.5, rt.H - fh * 0.5) + Math.sin(now / 380) * fh * 0.05;
-        // don't stray too far from its spot in the picture (the smudged hole stays mostly covered)
-        F.qx(clamp(tx - hx, -rt.W * 0.15, rt.W * 0.15)); F.qy(clamp(ty - hy, -rt.H * 0.2, rt.H * 0.2));
+        // the fish only swims inside its patch of the right-hand water wall
+        const z = rt.data.fishZone;
+        const zx0 = (rt.W * z.x) / 100 + fw / 2, zx1 = (rt.W * (z.x + z.w)) / 100 - fw / 2;
+        const zy0 = (rt.H * z.y) / 100 + fh / 2, zy1 = (rt.H * (z.y + z.h)) / 100 - fh / 2;
+        tx = clamp(tx, zx0, Math.max(zx0, zx1));
+        ty = clamp(ty, zy0, Math.max(zy0, zy1)) + Math.sin(now / 380) * fh * 0.05;
+        F.qx(tx - hx); F.qy(ty - hy);
         if (lastX != null && Math.abs(tx - lastX) > 2) {
           const goingRight = tx > lastX;
           const nf = goingRight === facesLeft ? -1 : 1;
@@ -114,41 +116,56 @@
     }
     C.sfx(rt, 'VUUUUUUU!', h.cx + rt.W * 0.1, h.cy - rt.H * 0.06, { rot: -8, hold: 0.9 });
     C.say(rt, 'b3', 0.5);
+    const done = () => { st.busy = false; btn.classList.remove('used'); };
+    if (st.down) { gsap.delayedCall(1.4, done); return; }
     gsap.delayedCall(0.45, () => C.shake(rt, rt.W * 0.009, 1.1));
     // on a phone the wall is off to the right: swing the camera over to watch it go
     const wa = rt.data.wallArea;
-    if (rt.minX < 0 && -rt.offX + rt.bw < (rt.W * (wa.x + wa.w * 0.4)) / 100) gsap.delayedCall(0.35, () => C.panTo(rt, wa.x + wa.w * 0.35, 0.7));
-    gsap.delayedCall(C.reduced ? 0.1 : 0.9, () => bricks(rt, 30));
-    gsap.delayedCall(1.6, () => { st.busy = false; btn.classList.remove('used'); });
+    if (rt.minX < 0) gsap.delayedCall(0.3, () => C.panTo(rt, wa.x + wa.w * 0.45, 0.8));
+    gsap.delayedCall(C.reduced ? 0.1 : 1.05, () => shatter(rt));
+    gsap.delayedCall(C.reduced ? 0.3 : 2.8, () => { st.down = true; done(); C.showAgain(rt, () => rebuild(rt), '↺ Tap again'); });
   }
 
-  // brick chunks burst out of the wall on the right of the picture
-  function bricks(rt, n) {
+  // the old grid shatter: the wall layer is sliced into chunks that tumble and fall, then dust rolls out
+  function shatter(rt) {
+    const W = rt.layers.wall;
+    const r = C.rectIn(rt, W.img);
+    const src = W.img.currentSrc || W.img.src;
+    gsap.set(W.el, { autoAlpha: 0 });
     if (C.reduced) return;
-    const a = rt.data.wallArea;
-    const bw = rt.W * 0.032, bh = rt.W * 0.017;
-    for (let i = 0; i < n; i++) {
-      const b = el('div', { class: 'brick' });
-      const x = (rt.W * (a.x + rand(0, a.w))) / 100, y = (rt.H * (a.y + rand(0, a.h))) / 100;
-      const sc = rand(0.6, 1.4);
-      Object.assign(b.style, { left: x + 'px', top: y + 'px', width: bw * sc + 'px', height: bh * sc + 'px', background: pick(['#c98d4e', '#b9783c', '#d9a066', '#a8683a']) });
-      rt.stage.append(b);
-      const up = rt.H * rand(0.06, 0.22), fall = rt.H - y + rt.H * 0.1;
-      const d1 = rand(0.25, 0.4), d2 = rand(0.6, 0.9);
-      gsap.timeline({ delay: rand(0, 0.25), onComplete: () => b.remove() })
-        .fromTo(b, { scale: 0.3 }, { scale: 1, duration: 0.15 }, 0)
-        .to(b, { x: rt.W * rand(-0.18, 0.12), rotation: rand(-540, 540), duration: d1 + d2, ease: 'power1.out' }, 0)
-        .to(b, { y: -up, duration: d1, ease: 'power2.out' }, 0)
-        .to(b, { y: fall, duration: d2, ease: 'power2.in' }, d1)
-        .to(b, { autoAlpha: 0, duration: 0.2 }, d1 + d2 - 0.2);
+    const cols = 8, rows = 6, cw = r.w / cols, ch = r.h / rows;
+    const ground = rt.H * 0.72;
+    for (let row = 0; row < rows; row++) for (let c = 0; c < cols; c++) {
+      const n = el('div', { class: 'chunk' });
+      Object.assign(n.style, {
+        left: r.x + c * cw + 'px', top: r.y + row * ch + 'px', width: cw + 1 + 'px', height: ch + 1 + 'px',
+        backgroundImage: `url("${src}")`, backgroundSize: `${r.w}px ${r.h}px`, backgroundPosition: `${-c * cw}px ${-row * ch}px`
+      });
+      rt.stage.append(n);
+      const fall = Math.max(ground - (r.y + row * ch), rt.H * 0.1) + rand(0, rt.H * 0.25);
+      const d = rand(0.8, 1.3);
+      gsap.timeline({ delay: (rows - row) * 0.06 + rand(0, 0.15), onComplete: () => n.remove() })
+        .to(n, { y: -rt.H * rand(0, 0.05), duration: 0.15, ease: 'power1.out' }, 0)
+        .to(n, { y: fall, duration: d, ease: 'power2.in' }, 0.15)
+        .to(n, { x: (c - cols / 2 + rand(-0.5, 0.5)) * cw * rand(0.4, 1), rotation: rand(-220, 220), duration: d + 0.15, ease: 'power1.out' }, 0)
+        .to(n, { autoAlpha: 0, duration: 0.35 }, d - 0.05);
     }
-    for (let i = 0; i < 8; i++) {
-      const s = rt.W * rand(0.05, 0.1);
+    for (let i = 0; i < 14; i++) {
+      const s = rt.W * rand(0.06, 0.12);
       const p = el('div', { class: 'dust' });
-      Object.assign(p.style, { width: s + 'px', height: s + 'px', left: (rt.W * (a.x + rand(0, a.w))) / 100 - s / 2 + 'px', top: (rt.H * (a.y + a.h * rand(0.5, 1))) / 100 - s / 2 + 'px' });
+      Object.assign(p.style, { width: s + 'px', height: s + 'px', left: r.x + rand(-0.05, 1) * r.w - s / 2 + 'px', top: ground - s * 0.7 + 'px' });
       rt.stage.append(p);
-      gsap.fromTo(p, { scale: 0.2, autoAlpha: 0.9 }, { scale: rand(1.5, 2.6), y: -rt.H * rand(0.03, 0.1), autoAlpha: 0, duration: rand(1.2, 2), delay: rand(0, 0.4), ease: 'power2.out', onComplete: () => p.remove() });
+      gsap.timeline({ delay: 0.5 + rand(0, 0.6), onComplete: () => p.remove() })
+        .fromTo(p, { scale: 0.2, autoAlpha: 0.95 }, { scale: rand(1.6, 2.8), x: rt.W * rand(-0.08, 0.05), y: -rt.H * rand(0.04, 0.14), duration: rand(1.2, 1.8), ease: 'power2.out' })
+        .to(p, { autoAlpha: 0, y: '+=' + rt.H * 0.03, duration: 1.2, ease: 'power1.in' }, '-=0.6');
     }
+  }
+  function rebuild(rt) {
+    const W = rt.layers.wall;
+    gsap.set(W.el, { autoAlpha: 1 });
+    if (!C.reduced) gsap.from(W.inner, { y: rt.H * 0.4, scaleY: 0.3, transformOrigin: '50% 100%', duration: 0.9, ease: 'back.out(1.5)' });
+    C.hush(rt, 'b3');
+    rt.state.down = false;
   }
 
   // a synthesised B-flat vuvuzela: two detuned saws through a nasal filter
@@ -225,7 +242,12 @@
       window.Draggable.create(pouch, {
         type: 'x,y', dragClickables: true, minimumMovement: 3,
         liveSnap: { points(p) { const m = maxPull(), d = Math.hypot(p.x, p.y); return d > m ? { x: (p.x / d) * m, y: (p.y / d) * m } : p; } },
-        onPress() { if (st.flying || st.ko) return this.endDrag(); C.dismissHint(rt); },
+        onPress() {
+          if (st.flying || st.ko) return this.endDrag();
+          C.dismissHint(rt);
+          pouch.classList.add('quiet');
+          C.hush(rt, 'b1'); C.hush(rt, 'b2'); // nothing covers the stone or the trajectory
+        },
         onDragStart() { st.dragging = true; },
         onDrag() { aim(rt, this.x, this.y); },
         onRelease() {
@@ -240,6 +262,8 @@
         onClick() {
           if (st.flying || st.ko) return;
           C.dismissHint(rt);
+          pouch.classList.add('quiet');
+          C.hush(rt, 'b1'); C.hush(rt, 'b2');
           fire(rt, { x: 0, y: 0 }, autoAim(rt));
         }
       });
@@ -366,6 +390,7 @@
   }
   function standUp(rt) {
     const st = rt.state, G = rt.layers.goliath;
+    C.say(rt, 'b2', 1);
     gsap.to(G.inner, { rotation: 0, x: 0, duration: C.reduced ? 0.2 : 1.2, ease: 'elastic.out(1, 0.45)', onComplete: () => G.drag && G.drag.enable() });
     if (st.stars) { gsap.killTweensOf(st.stars); st.stars.remove(); st.stars = null; }
     gsap.set(st.pouch, { autoAlpha: 1 });
@@ -375,19 +400,28 @@
   }
 
   /* ================================================== 5. Donovan and the Lion
-     Pull the lion away from Donovan: it shakes and roars. Let go: it springs back, "Shhh. Not today, big guy." */
+     A pulsing ring says "pull me". Pull the lion: big ROOAAARRR, shake. Let go: big "SHHH!" and the bubbles. */
   H.s5 = {
     init(rt) {
-      const st = rt.state, L = rt.layers.lion;
+      const st = rt.state, L = rt.layers.lion, h = rt.data.lionHint;
+      const ring = el('div', { class: 'pulse-ring', 'aria-hidden': 'true' });
+      Object.assign(ring.style, { left: h.x - 12 + '%', top: h.y + '%', width: '24%', aspectRatio: '1', translate: '0 -50%' });
+      L.inner.append(ring);
+      st.ring = ring;
       C.makeDraggable(rt, 'lion', {
-        onPress() { st.roared = false; },
-        onDrag(d) { if (!st.roared && Math.hypot(d.x, d.y) > rt.W * 0.035) roar(rt); },
+        onPress() { st.roared = false; gsap.to(ring, { autoAlpha: 0, duration: 0.2 }); },
+        onDrag(d) { if (!st.roared && Math.hypot(d.x, d.y) > rt.W * 0.01) roar(rt); },
         onRelease(d, vx, vy) {
           C.springBack(L.inner, vx, vy);
-          if (st.roared) gsap.delayedCall(C.reduced ? 0 : 0.35, () => shush(rt));
+          if (st.roared) gsap.delayedCall(C.reduced ? 0 : 0.25, () => shush(rt));
           return false;
         },
-        onClick() { C.dismissHint(rt); roar(rt); gsap.delayedCall(C.reduced ? 0.2 : 0.8, () => shush(rt)); }
+        onClick() {
+          C.dismissHint(rt);
+          gsap.to(ring, { autoAlpha: 0, duration: 0.2 });
+          roar(rt);
+          gsap.delayedCall(C.reduced ? 0.2 : 0.9, () => shush(rt));
+        }
       });
     }
   };
@@ -396,28 +430,34 @@
     st.roared = true;
     C.hush(rt, 'b1'); C.hush(rt, 'b2');
     const r = C.rectIn(rt, L.img);
-    C.sfx(rt, 'ROOAAARRR!', r.x + r.w * 0.45, r.y + r.h * 0.12, { rot: -6, hold: 0.6 });
-    C.shake(rt, rt.W * 0.006, 0.45);
-    if (!C.reduced) gsap.fromTo(L.img, { x: -5, rotation: -1.5 }, { x: 5, rotation: 1.5, duration: 0.045, repeat: 13, yoyo: true, onComplete: () => gsap.set(L.img, { x: 0, rotation: 0 }) });
+    // keep the burst on screen
+    const x = clamp(r.x + r.w * 0.4, -rt.offX + rt.bw * 0.3, -rt.offX + rt.bw * 0.7);
+    C.sfx(rt, 'ROOAAARRR!', x, r.y + r.h * 0.22, { rot: -8, hold: 0.7, size: 'clamp(2.6rem, 11vw, 6rem)' });
+    C.shake(rt, rt.W * 0.012, 0.7);
+    if (!C.reduced) gsap.fromTo(L.img, { x: -6, rotation: -2 }, { x: 6, rotation: 2, duration: 0.04, repeat: 17, yoyo: true, onComplete: () => gsap.set(L.img, { x: 0, rotation: 0 }) });
   }
   function shush(rt) {
     const L = rt.layers.lion;
-    if (!C.reduced) {
-      gsap.fromTo(L.img, { x: -2 }, { x: 2, duration: 0.05, repeat: 15, yoyo: true, delay: 0.9, onComplete: () => gsap.set(L.img, { x: 0 }) });
-    }
-    C.say(rt, 'b1', 0.1);
-    C.say(rt, 'b2', 1.1);
+    const r = C.rectIn(rt, L.img);
+    const x = clamp(r.x + r.w * 0.05, -rt.offX + rt.bw * 0.25, -rt.offX + rt.bw * 0.75);
+    C.sfx(rt, 'SHHH!', x, r.y + r.h * 0.5, { rot: 6, hold: 0.8, size: 'clamp(2.2rem, 9vw, 4.5rem)' });
+    if (!C.reduced) gsap.fromTo(L.img, { x: -2 }, { x: 2, duration: 0.05, repeat: 15, yoyo: true, delay: 1.1, onComplete: () => gsap.set(L.img, { x: 0 }) });
+    C.say(rt, 'b1', 0.5);
+    C.say(rt, 'b2', 1.5);
+    gsap.delayedCall(4, () => gsap.to(rt.state.ring, { autoAlpha: 1, duration: 0.4 }));
   }
 
   /* ================================================== 6. The Armour of God
-     Donovan starts grey. Each piece dragged onto him (or tapped) flies in, shows its label and brings back colour. */
-  const dimmed = (k) => `grayscale(${(1 - k).toFixed(3)}) brightness(${(0.55 + 0.45 * k).toFixed(3)})`;
+     Drag each piece onto plain Donovan: it snaps onto the right body part with its Ephesians label.
+     All six: a bright flash, crossfade to the armoured art, burst, confetti and the bubbles. */
   H.s6 = {
     init(rt) {
       const st = rt.state;
       st.count = 0;
       const D = rt.layers.donovan;
-      gsap.set(D.img, { filter: dimmed(0) });
+      const glow = el('div', { class: 'glow', 'aria-hidden': 'true' });
+      rt.stage.insertBefore(glow, rt.layers.bg.el.nextSibling);
+      st.glow = glow;
       const tray = el('div', { class: 'tray', role: 'group', 'aria-label': 'Armour of God' });
       const live = el('p', { class: 'sr', 'aria-live': 'polite' });
       rt.inner.append(tray, live);
@@ -428,7 +468,7 @@
         btn.append(el('img', { alt: '', draggable: 'false', src: C.prop(a.src + '.webp') }));
         slot.append(btn);
         tray.append(slot);
-        const P = { a, btn, slot, on: false, moved: false };
+        const P = { a, btn, slot, on: false, moved: false, worn: null };
         P.drag = window.Draggable.create(btn, {
           type: 'x,y', dragClickables: true, zIndexBoost: false, minimumMovement: 3,
           onPress() { P.moved = false; if (P.on) return; gsap.killTweensOf(btn); C.dismissHint(rt); },
@@ -439,14 +479,20 @@
             const d = D.img.getBoundingClientRect();
             const cx = pt.clientX != null ? pt.clientX : this.pointerX - scrollX;
             const cy = pt.clientY != null ? pt.clientY : this.pointerY - scrollY;
-            const m = d.width * 0.25;
-            if (cx > d.left - m && cx < d.right + m && cy > d.top - m && cy < d.bottom + m) equip(rt, P);
+            const m = d.width * 0.6;
+            if (cx > d.left - m && cx < d.right + m && cy > d.top - m * 0.5 && cy < d.bottom + m) equip(rt, P);
             else C.springBack(btn, 0, 0);
           },
           onClick() { if (!P.on) { C.dismissHint(rt); equip(rt, P); } }
         })[0];
         return P;
       });
+    },
+    layout(rt) {
+      const D = rt.layers.donovan, g = rt.state.glow;
+      if (!g || !D.el.offsetWidth) return;
+      const s = D.el.offsetHeight * 1.25;
+      Object.assign(g.style, { width: s + 'px', height: s + 'px', left: D.el.offsetLeft + D.el.offsetWidth / 2 - s / 2 + 'px', top: D.el.offsetTop + D.el.offsetHeight * 0.45 - s / 2 + 'px' });
     }
   };
   function equip(rt, P) {
@@ -455,40 +501,31 @@
     P.drag.disable();
     const d = D.img.getBoundingClientRect(), b = P.btn.getBoundingClientRect();
     const tx = d.left + (d.width * s.x) / 100, ty = d.top + (d.height * s.y) / 100;
-    const scale = Math.max(0.4, ((d.width * s.w) / 100) / (b.width * 0.86));
-    gsap.timeline({
+    const scale = ((d.width * s.w) / 100) / (b.width * 0.86);
+    gsap.to(P.btn, {
+      x: '+=' + (tx - (b.left + b.width / 2)), y: '+=' + (ty - (b.top + b.height / 2)), scale, rotation: s.r || 0,
+      duration: C.reduced ? 0.01 : 0.45, ease: 'power2.inOut',
       onComplete() {
+        const worn = el('img', { class: 'worn', alt: '', src: C.prop(P.a.src + '.webp'), draggable: 'false' });
+        Object.assign(worn.style, { position: 'absolute', left: s.x - s.w / 2 + '%', top: s.y + '%', width: s.w + '%', translate: '0 -50%', rotate: (s.r || 0) + 'deg', pointerEvents: 'none', zIndex: 3 });
+        D.inner.append(worn);
+        P.worn = worn;
         gsap.set(P.btn, { autoAlpha: 0, x: 0, y: 0, scale: 1, rotation: 0 });
         P.btn.style.zIndex = '';
         P.slot.classList.add('done');
-        st.count++;
-        const k = st.count / rt.data.armour.length;
-        gsap.to(D.img, { filter: dimmed(k), duration: C.reduced ? 0 : 0.6 });
+        if (!C.reduced) gsap.from(worn, { scale: 1.5, duration: 0.6, ease: 'elastic.out(1.2, 0.35)' });
         C.poke(D.inner);
-        sparkle(rt, tx, ty);
         label(rt, P.a.label, tx, ty);
         st.live.textContent = P.a.label + ' is on.';
-        if (st.count === rt.data.armour.length) gsap.delayedCall(C.reduced ? 0 : 0.6, () => finale(rt));
+        st.count++;
+        if (st.count === rt.data.armour.length) gsap.delayedCall(C.reduced ? 0 : 0.7, () => finale(rt));
       }
-    })
-      .to(P.btn, { x: '+=' + (tx - (b.left + b.width / 2)), y: '+=' + (ty - (b.top + b.height / 2)), scale, duration: C.reduced ? 0.01 : 0.45, ease: 'power2.inOut' })
-      .to(P.btn, { autoAlpha: 0, scale: scale * 1.3, duration: C.reduced ? 0.01 : 0.25 });
-  }
-  function sparkle(rt, clientX, clientY) {
-    if (C.reduced) return;
-    const p = C.toStage(rt, clientX, clientY);
-    for (let i = 0; i < 8; i++) {
-      const n = el('div', { class: 'spark', text: '✦' });
-      Object.assign(n.style, { left: p.x + 'px', top: p.y + 'px' });
-      rt.stage.append(n);
-      const a = (i / 8) * Math.PI * 2, r = rt.W * rand(0.03, 0.06);
-      gsap.fromTo(n, { xPercent: -50, yPercent: -50, scale: 0.4 }, { x: Math.cos(a) * r, y: Math.sin(a) * r, scale: 1.2, autoAlpha: 0, rotation: 180, duration: 0.7, ease: 'power2.out', onComplete: () => n.remove() });
-    }
+    });
   }
   function label(rt, text, clientX, clientY) {
     const p = C.toStage(rt, clientX, clientY);
     const n = el('div', { class: 'armour-label', text });
-    Object.assign(n.style, { left: clamp(p.x, -rt.offX + 90, -rt.offX + rt.bw - 90) + 'px', top: p.y + 'px' });
+    Object.assign(n.style, { left: clamp(p.x, -rt.offX + 100, -rt.offX + rt.bw - 100) + 'px', top: p.y + 'px' });
     rt.stage.append(n);
     if (C.reduced) { gsap.to(n, { autoAlpha: 0, delay: 2.2, onComplete: () => n.remove() }); return; }
     gsap.timeline({ onComplete: () => n.remove() })
@@ -496,8 +533,16 @@
       .to(n, { y: '-=' + rt.H * 0.05, autoAlpha: 0, duration: 0.5, delay: 2 });
   }
   function finale(rt) {
-    const st = rt.state, D = rt.layers.donovan;
+    const st = rt.state, D = rt.layers.donovan, A = rt.layers.armoured;
     const r = C.rectIn(rt, D.img);
+    // bright flash, then the plain-plus-pieces Donovan crossfades into the finished armoured art
+    const flash = el('div', { class: 'flash' });
+    flash.style.setProperty('--fx', (r.cx / rt.W) * 100 + '%');
+    rt.stage.append(flash);
+    gsap.timeline({ onComplete: () => flash.remove() }).fromTo(flash, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.18 }).to(flash, { autoAlpha: 0, duration: 0.9, delay: 0.25 });
+    gsap.to(D.el, { autoAlpha: 0, duration: 0.3, delay: 0.2 });
+    gsap.set(A.el, { autoAlpha: 1 });
+    if (!C.reduced) gsap.from(A.inner, { autoAlpha: 0, scale: 0.92, duration: 0.8, delay: 0.2, ease: 'back.out(1.6)' });
     const s = rt.W * 0.55;
     const burst = el('div', { class: 'burst' });
     Object.assign(burst.style, {
@@ -505,11 +550,10 @@
       background: 'repeating-conic-gradient(rgba(255,214,80,.75) 0 8deg, rgba(255,255,255,0) 8deg 20deg)',
       maskImage: 'radial-gradient(circle, #000 30%, transparent 70%)', WebkitMaskImage: 'radial-gradient(circle, #000 30%, transparent 70%)'
     });
-    rt.stage.insertBefore(burst, rt.layers.bg.el.nextSibling);
+    rt.stage.insertBefore(burst, st.glow.nextSibling);
     st.burst = burst;
-    gsap.to(D.img, { filter: 'grayscale(0) brightness(1.08)', duration: 0.4, yoyo: true, repeat: 1 });
     gsap.to(st.tray, { autoAlpha: 0, duration: 0.4 });
-    C.sfx(rt, 'FULLY KITTED!', r.cx, r.y + r.h * 0.1, { rot: -5, hold: 1.1 });
+    C.sfx(rt, 'FULLY KITTED!', clamp(r.cx, -rt.offX + rt.bw * 0.3, -rt.offX + rt.bw * 0.7), r.y + r.h * 0.12, { rot: -5, hold: 1.1 });
     if (!C.reduced) {
       gsap.fromTo(burst, { scale: 0, rotation: 0 }, { scale: 1, rotation: 40, duration: 1.2, ease: 'back.out(1.5)' });
       st.spin = gsap.to(burst, { rotation: '+=360', duration: 30, ease: 'none', repeat: -1, delay: 1.2 });
@@ -531,14 +575,16 @@
     C.showAgain(rt, () => unarm(rt));
   }
   function unarm(rt) {
-    const st = rt.state, D = rt.layers.donovan;
+    const st = rt.state, D = rt.layers.donovan, A = rt.layers.armoured;
     (rt.data.bubbles || []).forEach((b) => C.hush(rt, b.id));
     if (st.spin) st.spin.kill();
     if (st.burst) st.burst.remove();
-    gsap.to(D.img, { filter: dimmed(0), duration: 0.4 });
+    gsap.to(A.el, { autoAlpha: 0, duration: 0.3 });
+    gsap.to(D.el, { autoAlpha: 1, duration: 0.3 });
     gsap.to(st.tray, { autoAlpha: 1, duration: 0.3 });
     st.pieces.forEach((P, i) => {
-      P.on = false;
+      if (P.worn) P.worn.remove();
+      P.worn = null; P.on = false;
       P.slot.classList.remove('done');
       P.drag.enable();
       gsap.set(P.btn, { autoAlpha: 1 });

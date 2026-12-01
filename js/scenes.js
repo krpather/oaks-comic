@@ -39,29 +39,30 @@ window.SCENES = [
     ]
   },
   {
-    id: 's2', focus: 55,
+    id: 's2', focus: 63,
     title: 'Crossing the Red Sea',
     ref: 'Exodus 14:22',
     verse: '“The Israelites went through the sea on dry ground, with a wall of water on their right and on their left.”',
     caption: 'Some people walk by faith. Others take a Hilux.',
     takeaway: 'When the road ahead looks impossible, keep trusting God. He makes a way.',
     hint: 'Chase the fish · pull the bakkie',
+    fishZone: { x: 74, y: 4, w: 22, h: 36 }, // the Keanan-fish stays inside the right-hand water wall (% of stage)
     sky: '#3f8ee0',
     layers: [
       { id: 'bg', src: 's2_bg', depth: 0.1, bg: true },
       { id: 'lifegroup', src: 's2_lifegroup', x: 0, y: 25, w: 20, depth: 0.11, drag: true },
       { id: 'hilux', src: 's2_hilux', x: 2, y: 22, w: 75, depth: 0.12, drag: true },
-      { id: 'fish', src: 's2_fish_keanan', x: 80, y: 25, w: 18, depth: 0.12 }
+      { id: 'fish', src: 's2_fish_keanan', x: 80, y: 25, w: 18, depth: 0.12, scale: 0.62 }
     ],
     bubbles: [
-      { id: 'b1', who: 'Danielle', text: 'Babe… Google Maps says ‘turn around’.', on: 'hilux', x: 60, y: 6, tail: 'bl' },
-      { id: 'b2', who: 'Erik', text: 'God Maps says keep driving!', on: 'hilux', x: 30, y: 5, tail: 'br', delay: 0.6 },
+      { id: 'b4', who: 'Life group', text: 'Wait for us!', on: 'lifegroup', x: 90, y: 45, tail: 'tr', size: 'small' },
       { id: 'b3', who: 'Keanan-fish', text: 'Don’t mind me, just passing through!', on: 'fish', x: 25, y: 85, tail: 'tr', size: 'small', delay: 0.6 },
-      { id: 'b4', who: 'Life group', text: 'Wait for us!', on: 'lifegroup', x: 90, y: 45, tail: 'tr', size: 'small' }
+      { id: 'b1', who: 'Danielle', text: 'Babe… Google Maps says ‘turn around’.', on: 'hilux', x: 60, y: 6, tail: 'bl' },
+      { id: 'b2', who: 'Erik', text: 'God Maps says keep driving!', on: 'hilux', x: 30, y: 5, tail: 'br', delay: 0.6 }
     ]
   },
   {
-    id: 's3', focus: 36,
+    id: 's3', focus: 40,
     title: 'The Walls of Jericho',
     ref: 'Joshua 6:20',
     verse: '“When the trumpets sounded, the army shouted, and at the sound of the trumpet… the wall collapsed.”',
@@ -69,9 +70,10 @@ window.SCENES = [
     takeaway: 'Keep listening to God, even when the instructions don’t make sense.',
     hint: 'Tap Erik’s vuvuzela',
     sky: '#2f78d0',
-    wallArea: { x: 60, y: 6, w: 35, h: 42 }, // where the bricks fly from, in % of the stage
+    wallArea: { x: 58, y: 2, w: 41, h: 44 }, // where the camera looks when the wall falls // where the bricks fly from, in % of the stage
     layers: [
       { id: 'bg', src: 's3_bg', depth: 0.1, bg: true },
+      { id: 'wall', src: 's3_wall', x: 57.5, y: 0, w: 42.5, depth: 0.1 },
       { id: 'danielle', src: 's3_danielle', x: 30, y: 35, w: 14, depth: 0.11, drag: true },
       { id: 'erik', src: 's3_erik', x: 5, y: 20, w: 30, depth: 0.12, drag: true }
     ],
@@ -83,7 +85,7 @@ window.SCENES = [
     ]
   },
   {
-    id: 's4', focus: 28,
+    id: 's4', focus: 52,
     title: 'David and Goliath',
     ref: '1 Samuel 17:45',
     verse: '“You come against me with sword and spear and javelin, but I come against you in the name of the LORD Almighty.”',
@@ -91,7 +93,7 @@ window.SCENES = [
     takeaway: 'It’s not the size of the challenge, it’s the God who stands with you.',
     hint: 'Pull back the sling and let go',
     sky: '#4f6fb0',
-    sling: { on: 'erik', x: 17, y: 6 }, // where the stone sits, in % of Erik's cut-out
+    sling: { on: 'erik', x: 86, y: 44 }, // where the stone sits, in % of Erik's cut-out
     layers: [
       { id: 'bg', src: 's4_bg', depth: 0.1, bg: true },
       { id: 'goliath', src: 's4_goliath', x: 55, y: 5, w: 35, depth: 0.11, drag: true },
@@ -103,13 +105,14 @@ window.SCENES = [
     ]
   },
   {
-    id: 's5', focus: 55,
+    id: 's5', focus: 62,
     title: 'Donovan and the Lion',
     ref: 'Daniel 6:22',
     verse: '“My God sent his angel, and he shut the mouths of the lions.”',
     caption: 'Daniel 6 — Donovan edition.',
     takeaway: 'Stay faithful, even when the circumstances roar.',
-    hint: 'Pull the lion away from Donovan',
+    hint: 'Pull the lion — then let go',
+    lionHint: { x: 22, y: 38 }, // pulsing ring on the lion (% of the lion cut-out)
     sky: '#3a2c24',
     layers: [
       { id: 'bg', src: 's5_bg', depth: 0.1, bg: true },
@@ -131,21 +134,22 @@ window.SCENES = [
     sky: '#5b3f86',
     layers: [
       { id: 'bg', src: 's6_bg', depth: 0.1, bg: true },
-      { id: 'donovan', src: 's6_donovan_armoured', x: 30, y: 5, w: 40, depth: 0.12, drag: true }
+      { id: 'armoured', src: 's6_donovan_armoured', x: 23.2, y: 4, w: 69.4, depth: 0.12, hidden: true },
+      { id: 'donovan', src: 's6_donovan_plain', x: 41.1, y: 8.5, w: 18.8, depth: 0.12, drag: true }
     ],
-    // Ephesians 6:14–17. slot = where the piece flies to on Donovan, in % of his cut-out (centre x, centre y, width)
+    // Ephesians 6:14–17. slot = where the piece snaps onto plain Donovan, in % of his cut-out (centre x, centre y, width, rotation)
     armour: [
-      { id: 'belt', src: 'belt', label: 'Belt of truth', slot: { x: 37, y: 47, w: 13 } },
-      { id: 'breastplate', src: 'breastplate', label: 'Breastplate of righteousness', slot: { x: 37, y: 31, w: 13 } },
-      { id: 'slops', src: 'slops', label: 'Feet fitted with the gospel of peace', slot: { x: 34, y: 88, w: 11 } },
-      { id: 'shield', src: 'shield', label: 'Shield of faith', slot: { x: 59, y: 45, w: 13 } },
-      { id: 'helmet', src: 'helmet', label: 'Helmet of salvation', slot: { x: 37, y: 9, w: 11 } },
-      { id: 'sword', src: 'sword', label: 'Sword of the Spirit, the Word of God', slot: { x: 14, y: 12, w: 6 } }
+      { id: 'belt', src: 'belt', label: 'Belt of truth', slot: { x: 52, y: 42, w: 60 } },
+      { id: 'breastplate', src: 'breastplate', label: 'Breastplate of righteousness', slot: { x: 52, y: 27, w: 58 } },
+      { id: 'slops', src: 'slops', label: 'Feet fitted with the gospel of peace', slot: { x: 50, y: 96, w: 56 } },
+      { id: 'shield', src: 'shield', label: 'Shield of faith', slot: { x: 86, y: 47, w: 50 } },
+      { id: 'helmet', src: 'helmet', label: 'Helmet of salvation', slot: { x: 50, y: 0, w: 36 } },
+      { id: 'sword', src: 'sword', label: 'Sword of the Spirit, the Word of God', slot: { x: 10, y: 48, w: 20, r: -25 } }
     ],
     bubbles: [
-      { id: 'b1', who: 'Donovan', text: 'You can never be too prepared, brother!', on: 'donovan', x: 42, y: 14, tail: 'tl', when: 'armed' },
+      { id: 'b1', who: 'Donovan', text: 'You can never be too prepared, brother!', on: 'donovan', x: 75, y: 22, tail: 'tl', when: 'armed' },
       { id: 'b2', who: 'Erik (off-panel)', text: 'Bro… slops?', on: null, edge: 'right', x: 98, y: 42, tail: 'r', size: 'small', offpanel: true, when: 'armed', delay: 1.2 },
-      { id: 'b3', who: 'Donovan', text: 'Feet fitted with readiness, bru.', on: 'donovan', x: 30, y: 80, tail: 'tr', size: 'small', when: 'armed', delay: 1.2 }
+      { id: 'b3', who: 'Donovan', text: 'Feet fitted with readiness, bru.', on: 'donovan', x: 20, y: 75, tail: 'tr', size: 'small', when: 'armed', delay: 1.2 }
     ]
   },
   {

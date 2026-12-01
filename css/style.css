@@ -148,9 +148,13 @@ button { font: inherit; color: inherit; }
 }
 .verse[hidden] { display: none; }
 .cap { margin: 0; font-size: .95rem; font-weight: 700; }
+.more { margin-top: 4px; padding: 2px 0; border: 0; background: none; color: var(--red); font-weight: 700; font-size: .9rem; text-decoration: underline; cursor: pointer; }
+/* phones: compact caption under the art (title, ref, small verse, two-line caption with "more") */
+.caption .verse { font-size: .82rem; padding: 6px 8px; }
+.caption:not(.open) .cap { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* stage box */
-.stage-box { position: relative; order: 0; flex: none; height: 60vh; height: 60svh; min-height: 280px; overflow: hidden; touch-action: pan-y; border-bottom: 4px solid var(--ink); }
+.stage-box { position: relative; order: 0; flex: none; width: 100%; height: min(90vw, 62vh); height: min(90vw, 62svh); min-height: 220px; overflow: hidden; touch-action: pan-y; border-bottom: 4px solid var(--ink); }
 .pan { position: absolute; left: 0; top: 0; }
 .stage { position: absolute; inset: 0; transform-origin: 50% 50%; }
 .layer { position: absolute; }
@@ -168,10 +172,10 @@ button { font: inherit; color: inherit; }
 .bubble-anchor { position: absolute; width: 0; height: 0; z-index: 20; pointer-events: none; transform-origin: 0 0; }
 .bubble {
   position: absolute; bottom: 20px; left: -28px;
-  width: max-content; max-width: min(15em, 44vw);
-  padding: .55em .85em .6em; background: var(--white);
-  border: 3px solid var(--ink); border-radius: 1.4em;
-  font-family: var(--body); font-weight: 700; font-size: clamp(13px, 1.05vw + 7px, 19px); line-height: 1.18; text-align: center;
+  width: max-content; min-width: 7em; max-width: min(11.5em, 50vw);
+  padding: .5em .8em .55em; background: var(--white);
+  border: 3px solid var(--ink); border-radius: 1.3em;
+  font-family: var(--body); font-weight: 700; font-size: 16.5px; line-height: 1.15; text-align: center;
   box-shadow: 3px 4px 0 rgba(29, 20, 14, .9);
   translate: var(--nudge, 0px) 0;
 }
@@ -189,8 +193,8 @@ button { font: inherit; color: inherit; }
 .tail-tr svg.tail { right: 0; top: 0; }
 .tail-r .bubble { bottom: auto; top: 0; transform: translateY(-50%); left: auto; right: 20px; }
 .tail-r svg.tail { right: 0; top: -12px; }
-.bubble.small { font-size: clamp(11px, .8vw + 6px, 15px); max-width: min(11em, 36vw); padding: .45em .7em; }
-.bubble.tiny { font-size: clamp(10px, .6vw + 6px, 13px); padding: .3em .6em; font-style: italic; }
+.bubble.small { font-size: 15px; min-width: 5em; max-width: min(12em, 56vw); padding: .45em .7em; }
+.bubble.tiny { font-size: 14px; min-width: 0; padding: .35em .65em; font-style: italic; }
 .bubble.shout { background: #fff6c2; }
 .bubble.offpanel { border-style: dashed; }
 
@@ -239,14 +243,16 @@ button { font: inherit; color: inherit; }
 .dust { position: absolute; border-radius: 50%; background: rgba(240, 214, 170, .85); pointer-events: none; z-index: 16; }
 
 /* Goliath sling */
-svg.aim { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 18; overflow: visible; }
-.pouch { position: absolute; z-index: 19; touch-action: none; cursor: grab; }
+svg.aim { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 26; overflow: visible; }
+.pouch { position: absolute; z-index: 27; touch-action: none; cursor: grab; padding: 0; border: 0; background: none; }
+.pouch::after { content: ""; position: absolute; inset: -35%; border-radius: 50%; border: 3px dashed rgba(255, 255, 255, .95); animation: pulse 1.4s ease-in-out infinite; pointer-events: none; }
+.pouch.quiet::after { display: none; }
 .pouch img { width: 100%; height: auto; }
-.pouch::before { content: ""; position: absolute; inset: -60%; border-radius: 50%; }
+.pouch::before { content: ""; position: absolute; inset: -80%; border-radius: 50%; }
 
 /* Armour tray */
 .tray {
-  position: relative; z-index: 12; order: 1; margin: 10px auto 0;
+  position: relative; z-index: 12; order: 1; margin: 12px auto 0;
   display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 6px;
   width: min(96%, 520px);
   background: rgba(251, 238, 201, .92); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 var(--ink);
@@ -292,35 +298,23 @@ body.layout-mode .layer { outline: 1px dashed rgba(255, 0, 255, .7); }
 .layer.missing { visibility: hidden; }
 body.layout-mode .layer.missing { visibility: visible; outline: 3px dashed #ff00aa; min-height: 10%; }
 
-/* ---------- landscape / desktop ---------- */
+/* ---------- landscape phones / tablets / desktop: the whole 16:9 scene, text below it ---------- */
 @media (min-aspect-ratio: 1/1) {
-  .scene { height: 100vh; height: 100svh; }
-  .scene-inner { display: block; }
-  .stage-box { position: absolute; inset: 0; height: auto; min-height: 0; border-bottom: 0; }
-  .caption { position: absolute; top: 18px; left: 18px; width: min(380px, 34vw); margin: 0; padding: 14px 16px; }
-  .caption h2 { font-size: clamp(1.6rem, 2.6vw, 2.6rem); }
-  .cap { font-size: clamp(.95rem, 1vw + .3rem, 1.15rem); }
-  .verse { font-size: clamp(.9rem, .8vw + .3rem, 1.05rem); }
-  .takeaway-wrap { position: absolute; left: 0; right: 0; bottom: 22px; margin: 0; }
-  .takeaway { max-width: min(760px, 70vw); padding: 10px 34px; font-size: clamp(1.2rem, 1.8vw, 2rem); }
-  .hint { bottom: auto; top: 22px; left: auto; right: 64px; transform: none; }
-  .scene-btn { right: 64px; bottom: 26px; }
-  .tray { position: absolute; margin: 0; left: auto; right: 56px; bottom: auto; top: 50%; transform: translateY(-50%); width: 168px; grid-template-columns: 1fr 1fr; }
-  .dots { display: flex; right: 18px; }
-  .dots a { width: 14px; height: 14px; }
+  .stage-box { width: min(100%, calc(100vh * 16 / 9)); width: min(100%, calc(100svh * 16 / 9)); height: auto; aspect-ratio: 16 / 9; min-height: 0; margin: 0 auto; border: 4px solid var(--ink); border-top: 0; }
+  .caption, .takeaway-wrap { width: min(760px, calc(100% - 24px)); margin-left: auto; margin-right: auto; }
+  .caption .cap { display: block; -webkit-line-clamp: unset; }
+  .caption .more { display: none; }
+  .caption .verse { font-size: .95rem; }
+  .bubble { font-size: clamp(14px, .9vw + 6px, 20px); max-width: min(15em, 34vw); }
+  .bubble.small { font-size: clamp(12px, .7vw + 6px, 17px); }
+  .bubble.tiny { font-size: clamp(12px, .6vw + 6px, 15px); }
+  .takeaway { font-size: clamp(1.2rem, 1.8vw, 2rem); }
+  .dots { display: flex; right: 10px; }
 }
-
-/* short landscape phones: shrink chrome */
 @media (min-aspect-ratio: 1/1) and (max-height: 500px) {
-  .caption { width: min(300px, 38vw); padding: 8px 10px; top: 8px; left: 8px; }
-  .caption h2 { font-size: 1.3rem; }
-  .cap { font-size: .8rem; }
-  .verse { display: none; }
-  .ref { font-size: .75rem; }
-  .takeaway-wrap { bottom: 8px; }
-  .takeaway { font-size: 1rem; padding: 6px 20px; }
-  .tray { width: 110px; gap: 3px; padding: 3px; right: 40px; }
-  .hint { top: 8px; right: 40px; font-size: .8rem; }
+  .bubble { font-size: 14px; }
+  .bubble.small, .bubble.tiny { font-size: 13px; }
+  .hint { font-size: .8rem; bottom: 6px; }
 }
 
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -333,3 +327,9 @@ body.layout-mode .layer.missing { visibility: visible; outline: 3px dashed #ff00
   .cover-rays, .btn-begin, .hint .hand, .hotspot::after { animation: none; }
   .btn:hover { transform: none; }
 }
+
+/* s6 warm glow behind plain Donovan; s5 lion hint ring; KO flash */
+.glow { position: absolute; z-index: 1; pointer-events: none; border-radius: 50%; background: radial-gradient(circle, rgba(255, 236, 170, .85) 0%, rgba(255, 200, 110, .45) 35%, rgba(255, 190, 90, 0) 70%); }
+.flash { position: absolute; inset: 0; z-index: 28; pointer-events: none; background: radial-gradient(circle at var(--fx, 50%) 45%, #fff 0%, rgba(255, 240, 200, .9) 30%, rgba(255, 220, 150, 0) 75%); }
+.pulse-ring { position: absolute; z-index: 21; pointer-events: none; border-radius: 50%; border: 4px dashed rgba(255, 255, 255, .95); box-shadow: 0 0 0 3px rgba(29, 20, 14, .5); animation: pulse 1.3s ease-in-out infinite; }
+.worn { filter: drop-shadow(2px 3px 0 rgba(29, 20, 14, .4)); }

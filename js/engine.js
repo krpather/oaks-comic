@@ -99,6 +99,15 @@
       refBtn, verse,
       el('p', { class: 'cap', text: d.caption })
     ]);
+    if (d.caption.length > 70) { // long captions fold to two lines on phones, with a "more" tap
+      const more = el('button', { class: 'more', type: 'button', 'aria-expanded': 'false', text: 'more' });
+      more.addEventListener('click', () => {
+        const open = caption.classList.toggle('open');
+        more.textContent = open ? 'less' : 'more';
+        more.setAttribute('aria-expanded', String(open));
+      });
+      caption.append(more);
+    }
     refBtn.addEventListener('click', () => {
       rt.verseTouched = true;
       setVerse(rt, refBtn.getAttribute('aria-expanded') !== 'true');
@@ -165,7 +174,11 @@
   // where a layer sits, in % of the 16:9 stage: background fills it; cut-outs come from manifest.json
   function layerPos(L) {
     if (L.data.bg) return { x: 0, y: 0, w: 100 };
-    return (Comic.manifest && Comic.manifest[L.data.src]) || L.data;
+    const p = (Comic.manifest && Comic.manifest[L.data.src]) || L.data;
+    const k = L.data.scale;
+    if (!k || p.x == null) return p;
+    // shrink around the cut-out's centre (height unknown here, so the top moves by the same share of width)
+    return { x: p.x + (p.w * (1 - k)) / 2, y: (p.y || 0) + (p.w * (1 - k)) / 2, w: p.w * k };
   }
   function placeLayer(rt, L) {
     const d = layerPos(L);
@@ -190,7 +203,7 @@
       sw = Math.max(bw, (bh * 16) / 9); sh = (sw * 9) / 16;
     }
     const top = (bh - sh) * 0.5;
-    const minX = Math.min(0, bw - sw);
+    const minX = bw - sw < -2 ? bw - sw : 0; // ignore sub-pixel slack
     let x;
     if (!rt.W || rt.W === 1) x = bw / 2 - (sw * (rt.data.focus != null ? rt.data.focus : 50)) / 100;
     else x = gsap.getProperty(rt.pan, 'x') * (sw / rt.W) + (bw - (rt.bw || bw)) / 2;
@@ -358,11 +371,12 @@
     const L = rt.layers[id];
     const t = L.inner;
     L.el.classList.add('is-drag');
-    const range = () => rt.W * (opts.range || 0.12); // keep the smudged hole behind a cut-out mostly hidden
+    // cut-outs have smudged holes behind them, so a pull is a short stretchy wobble, not a move
+    const range = () => rt.W * (opts.range || 0.025);
     let moved = false;
     const dr = window.Draggable.create(t, {
       type: opts.type || 'x,y',
-      edgeResistance: 0.8,
+      edgeResistance: 0.92,
       dragResistance: 0.05,
       minimumMovement: 4,
       allowContextMenu: true,
@@ -371,13 +385,16 @@
         moved = false;
         window.InertiaPlugin.track(t, 'x,y');
         const r = range();
-        if (!Comic.layoutMode) this.applyBounds({ minX: -r, maxX: r, minY: -r * 0.75, maxY: r * 0.75 });
+        if (!Comic.layoutMode) this.applyBounds({ minX: -r, maxX: r, minY: -r * 0.8, maxY: r * 0.8 });
         Comic.dismissHint(rt);
         if (opts.onPress) opts.onPress(this);
       },
       onDragStart() { moved = true; L.el.classList.add('dragging'); },
       onDrag() {
-        if (!Comic.reduced && !Comic.layoutMode) gsap.set(t, { rotation: clamp((this.x / range()) * 9, -12, 12), scale: 1.04 });
+        if (!Comic.reduced && !Comic.layoutMode) {
+          const k = this.x / range();
+          gsap.set(t, { rotation: clamp(k * 5, -9, 9), scaleX: 1 + Math.min(Math.abs(k), 2) * 0.025, scaleY: 1 - Math.min(Math.abs(k), 2) * 0.02 });
+        }
         if (opts.onDrag) opts.onDrag(this);
       },
       onRelease() {
@@ -406,6 +423,15 @@
   function say(rt, id, delay) {
     const B = rt.bubbles[id];
     if (!B) return;
+    // phones: at most two bubbles at once, oldest one bows out (so nothing piles up over the art)
+    if (Comic.portrait) {
+      const go = () => {
+        rt.said = (rt.said || []).filter((k) => k !== id && rt.bubbles[k].shown);
+        rt.said.push(id);
+        while (rt.said.length > 2) hush(rt, rt.said.shift());
+      };
+      if (delay) gsap.delayedCall(delay, go); else go();
+    }
     B.shown = true;
     clampBubbles(rt);
     if (Comic.reduced) { gsap.set(B.anchor, { scale: 1, autoAlpha: 1, rotation: 0 }); return; }
@@ -423,7 +449,8 @@
     let t = 0;
     (rt.data.bubbles || []).forEach((b) => {
       if ((b.when || 'enter') !== when) return;
-      t += b.delay != null ? b.delay : 0.35;
+      const step = b.delay != null ? b.delay : 0.35;
+      t += Comic.portrait && t > 0 ? Math.max(step, 1.8) : step; // phones: time to read each one
       say(rt, b.id, t);
     });
     return t;
@@ -439,7 +466,8 @@
     rt.hintDone = true;
     gsap.to(rt.hint, { autoAlpha: 0, duration: 0.4 });
   };
-  Comic.showAgain = (rt, fn) => {
+  Comic.showAgain = (rt, fn, label) => {
+    rt.again.textContent = label || '↺ Again';
     rt.again.hidden = false;
     rt.again.onclick = () => { rt.again.hidden = true; fn(); };
     if (!Comic.reduced) gsap.from(rt.again, { scale: 0, duration: 0.5, ease: 'back.out(3)' });
@@ -562,6 +590,11 @@
       return;
     }
     gsap.to(rt.caption, { autoAlpha: 1, x: 0, rotation: 0, duration: 0.7, ease: 'back.out(2)' });
+    // a little sideways glide on phones says "this picture is wider than your screen"
+    if (rt.minX < 0) {
+      const x = gsap.getProperty(rt.pan, 'x');
+      gsap.fromTo(rt.pan, { x: clamp(x + rt.bw * 0.12, rt.minX, 0) }, { x, duration: 1.4, ease: 'power2.out', onUpdate: () => { rt.offX = gsap.getProperty(rt.pan, 'x'); } });
+    }
     const t = sayWhen(rt, 'enter') + 0.3;
     if (rt.takeaway) gsap.to(rt.takeaway, { autoAlpha: 1, scaleX: 1, duration: 0.7, delay: t + 0.5, ease: 'back.out(1.7)' });
     gsap.delayedCall(t + 1.1, () => Comic.showHint(rt));
@@ -676,6 +709,14 @@
     initParallax();
     gsap.ticker.add(sceneTick);
 
+    // every art panel re-lays itself out whenever its box changes size (rotation, URL bar, fonts…)
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver((entries) => entries.forEach((en) => {
+        const rt = Comic.list.find((r) => r.box === en.target);
+        if (rt) relayoutSoon(rt);
+      }));
+      Comic.list.forEach((rt) => ro.observe(rt.box));
+    }
     let rz;
     const onResize = () => {
       cancelAnimationFrame(rz);
