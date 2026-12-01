@@ -152,10 +152,8 @@
   }
 
   function missing(wrap, name) {
-    wrap.classList.add('missing');
-    wrap.style.outline = '3px dashed #ff00aa';
-    wrap.title = 'Missing art: ' + name + EXT;
-    if (!wrap.style.minHeight) wrap.style.minHeight = '10%';
+    wrap.classList.add('missing'); // hidden by CSS; add ?layout to the URL to see it as a pink box
+    console.warn('Missing art: assets/scenes/' + name + EXT);
   }
 
   function setVerse(rt, open) {
@@ -360,7 +358,7 @@
     const L = rt.layers[id];
     const t = L.inner;
     L.el.classList.add('is-drag');
-    const range = () => rt.W * (opts.range || 0.17);
+    const range = () => rt.W * (opts.range || 0.12); // keep the smudged hole behind a cut-out mostly hidden
     let moved = false;
     const dr = window.Draggable.create(t, {
       type: opts.type || 'x,y',
@@ -686,6 +684,8 @@
     window.addEventListener('resize', onResize);
     landscapeMQ.addEventListener('change', onResize);
     reducedMQ.addEventListener('change', () => location.reload());
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutAll());
+    const settle = () => { layoutAll(); window.ScrollTrigger.refresh(); };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(settle);
+    window.addEventListener('load', settle);
   };
 })();

@@ -289,6 +289,8 @@ svg.aim { position: absolute; inset: 0; width: 100%; height: 100%; pointer-event
 /* ---------- layout mode helper (?layout) ---------- */
 .layout-panel { position: fixed; left: 8px; bottom: 8px; z-index: 99; max-width: 92vw; max-height: 40vh; overflow: auto; padding: 8px; background: #111; color: #9f9; font: 12px/1.3 ui-monospace, monospace; border-radius: 6px; white-space: pre; }
 body.layout-mode .layer { outline: 1px dashed rgba(255, 0, 255, .7); }
+.layer.missing { visibility: hidden; }
+body.layout-mode .layer.missing { visibility: visible; outline: 3px dashed #ff00aa; min-height: 10%; }
 
 /* ---------- landscape / desktop ---------- */
 @media (min-aspect-ratio: 1/1) {

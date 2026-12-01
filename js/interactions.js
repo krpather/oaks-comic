@@ -64,7 +64,8 @@
         const vx0 = -rt.offX + fw * 0.45, vx1 = -rt.offX + rt.bw - fw * 0.45; // stay on screen
         tx = vx1 < vx0 ? vx0 : clamp(tx, vx0, vx1);
         ty = clamp(ty, fh * 0.5, rt.H - fh * 0.5) + Math.sin(now / 380) * fh * 0.05;
-        F.qx(tx - hx); F.qy(ty - hy);
+        // don't stray too far from its spot in the picture (the smudged hole stays mostly covered)
+        F.qx(clamp(tx - hx, -rt.W * 0.15, rt.W * 0.15)); F.qy(clamp(ty - hy, -rt.H * 0.2, rt.H * 0.2));
         if (lastX != null && Math.abs(tx - lastX) > 2) {
           const goingRight = tx > lastX;
           const nf = goingRight === facesLeft ? -1 : 1;
@@ -400,9 +401,8 @@
     if (!C.reduced) gsap.fromTo(L.img, { x: -5, rotation: -1.5 }, { x: 5, rotation: 1.5, duration: 0.045, repeat: 13, yoyo: true, onComplete: () => gsap.set(L.img, { x: 0, rotation: 0 }) });
   }
   function shush(rt) {
-    const L = rt.layers.lion, D = rt.layers.donovan;
+    const L = rt.layers.lion;
     if (!C.reduced) {
-      gsap.fromTo(D.inner, { rotation: 0 }, { rotation: 4, duration: 0.25, yoyo: true, repeat: 1, ease: 'power1.inOut' });
       gsap.fromTo(L.img, { x: -2 }, { x: 2, duration: 0.05, repeat: 15, yoyo: true, delay: 0.9, onComplete: () => gsap.set(L.img, { x: 0 }) });
     }
     C.say(rt, 'b1', 0.1);

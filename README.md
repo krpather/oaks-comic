@@ -31,7 +31,7 @@ Then open <http://localhost:8765>. (In Claude Code the `.claude/launch.json` ent
 
 Useful URL switches:
 
-- `?layout` turns on **layout mode**: every layer can be dragged without springing back, and a panel prints the new `x / b / w` numbers to paste into `js/scenes.js`. Alt/Option plus the scroll wheel over a layer resizes it. Use a phone-shaped window to edit the portrait (`m`) positions.
+- `?layout` outlines every layer and shows missing cut-outs as pink boxes.
 
 ---
 
@@ -45,7 +45,8 @@ site/
   js/engine.js          layout, lazy loading, drag + spring, parallax, bubbles, layout mode
   js/interactions.js    the seven signature interactions
   js/main.js            cover button, chapter dots, end page
-  assets/scenes/*.webp  the art layers (placeholders for now)
+  assets/scenes/        finished scene pictures, cut-outs and manifest.json
+  assets/props/         stone, acorn, armour icons, sapling
   assets/poster.jpg     the "Download the poster" file
   assets/ui/*.svg       oak sprig, acorn icon, hand icon
   tools/process_art.py  turns art/raw/*.png into assets/scenes/*.webp
@@ -57,43 +58,27 @@ All on-screen text is in `js/scenes.js` (plus the thank-you note at the bottom o
 
 ---
 
-## Swapping in the real art
+## The art: one finished picture per scene plus cut-outs
 
-Every layer is loaded from `assets/scenes/<name>.webp`, using the names from `docs/image-prompts.md` (`s2_hilux`, `s4_goliath_ko`, `s6_helmet`…). Replacing the art means replacing the files:
+Each scene is a finished 16:9 picture, `assets/scenes/sN_bg.webp`. The draggable characters are transparent cut-outs, such as `s1_erik.webp` and `s2_hilux.webp`, laid exactly over their spot. The holes behind them in the background are smudge-filled.
 
-1. Save the Gemini images to `art/raw/` with the exact names, e.g. `art/raw/s2_hilux.png`.
-2. Convert them (removes the white background, trims, resizes, writes WebP):
+- **Positions** come from `assets/scenes/manifest.json`, which looks like `{ "s1_erik": { "x": left, "y": top, "w": width }, ... }` in % of the 16:9 picture. If you replace a cut-out, update its manifest entry and it will line up again. The x/y/w in `js/scenes.js` are only used when the manifest has no entry.
+- **A missing cut-out** is hidden quietly, and the browser console names the file. Open `?layout` to see missing layers as pink boxes.
+- **Small props** (sling stone, acorns, armour icons, sapling) are in `assets/props/`. Sound rings, flying bricks, sparkles, stars and confetti are drawn in code.
+- **Settings tied to the drawings** live in `js/scenes.js`: bubble anchor points, the vuvuzela `hotspot` (s3), `wallArea` where bricks fly from (s3), the `sling` stone position (s4), the armour `slot`s on Donovan (s6), and the `canopy`, `saplings` and `ground` line (s7).
+- **Phones held upright** show the picture at about 60% of the screen height, wider than the screen. You look around with a one-finger sideways drag (with inertia) or by tilting the phone after “Tap to begin”. `focus` sets where each scene starts. Dragging a cut-out always wins over panning. Captions, Scripture and the takeaway sit below the picture.
 
-   ```bash
-   python3 -m venv .venv
-   .venv/bin/pip install -r site/tools/requirements.txt
-   .venv/bin/python site/tools/process_art.py            # everything in art/raw
-   .venv/bin/python site/tools/process_art.py s2_hilux   # or just one
-   ```
+### Interactions with the real art
 
-   - Backgrounds (`*_bg`) are centre-cropped to 16:9, resized to 1920×1080, and the Gemini sparkle in the bottom-right corner is painted out (`--keep-watermark` to skip that).
-   - Other layers go through `rembg` when it’s installed, otherwise a flood-fill that removes the white touching the edges. If rembg nibbles a layer (white robes and teeth are the usual victims), rerun that one with `--method flood`, or try `--model isnet-anime`.
-   - `*_full.png` and `char_*.png` are skipped; the site doesn’t use them.
-   - At the end it lists which layers are still placeholders.
-3. Reload the site. Each layer keeps its place and width from `js/scenes.js`, and its height follows the new image. Characters are anchored by their feet (`b`), so a different crop won’t make anyone float.
-4. If something sits wrong, open `?layout`, drag it into place, and copy the numbers into `scenes.js`. Do this once in a wide window and once in a phone-shaped one (the `m:` values).
+1. Pull Erik and Donovan apart; they snap back (“BRO!”).
+2. The Keanan-fish follows your finger or cursor. Pull the bakkie and it springs back.
+3. Tap Erik (or his vuvuzela) for sound rings, the vuvuzela blast and screen shake. Bricks then burst off the wall, and on phones the camera swings over to watch.
+4. Pull the stone back and let go, or tap it to auto-aim. The camera follows the stone. A hit topples Goliath with circling stars. Tap “Again” to stand him up.
+5. Pull the lion away from Donovan: it shakes and roars. Let go: “Shhh. Not today, big guy.” then “…yes sir.”
+6. Donovan starts grey. Each armour piece dragged on (or tapped) flies in, shows its Ephesians 6 label and brings back some colour. All six: full colour, a burst, confetti and the bubbles.
+7. Acorns drop from the oak and each sprouts a sapling. Tap the tree for more acorns.
 
-### Real-art checklist (interaction settings that depend on the drawing)
-
-These are in `js/scenes.js` and are measured in % of a layer’s box. After swapping art, check each one:
-
-- **Scene 3 `hotspot`**: the tap circle over the vuvuzela bell, on `s3_erik`.
-- **Scene 3 `s3_wall_intact` / `s3_wall_rubble`**: the intact wall is sliced into chunks when it falls, so it can be any shape. The rubble should sit where the wall stood.
-- **Scene 4 `sling`**: where the stone sits in Erik’s sling hand.
-- **Scene 4 `s4_goliath_ko`**: should be the same size and framing as `s4_goliath`. The site swaps one for the other, then rotates him over backwards.
-- **Scene 5 `jaw`**: the drag handle over the lion’s mouth. `s5_lion_shut` and `s5_lion_roar` need the same size and framing.
-- **Scene 6 `armour[].slot`**: where each piece lands on `s6_donovan_base` (centre x, centre y, width, optional rotation `r`). When all six are on, the site cross-fades to `s6_donovan_armoured`, which ideally matches the base pose.
-- **Scene 7 `s7_saplings`**: the image is cut into `sproutCount` (6) equal vertical slices that pop up one at a time. Ask for evenly spaced saplings in a single row.
-- **Scene 2 `s2_fish_keanan`**: the art should face left. The site mirrors it when it swims right.
-
-A missing file shows as a dashed pink box with its filename as a tooltip, so gaps are easy to spot.
-
----
+`tools/process_art.py` is from the earlier layer-by-layer plan. It still works for cutting single images off a white background, but the current art was prepared separately.
 
 ## Deploy to GitHub Pages (free)
 
@@ -157,8 +142,7 @@ Swap the art, commit and push. Pages redeploys on its own. If phones keep showin
 
 ## Notes
 
-- **Phones:** the 16:9 picture is cropped around its centre on portrait screens. Characters have separate portrait positions (`m:`) so nobody gets cut off. Tapping “Tap to begin” asks iOS for motion permission, which drives the tilt parallax. On desktop the mouse drives it.
+- **Phones:** see the art section above. Tapping “Tap to begin” asks iOS for motion permission, which drives the tilt panning. On desktop the mouse adds a very slight parallax.
 - **Reduced motion:** with “Reduce motion” switched on, the parallax, shakes, wobbles and falling debris are skipped. Every interaction still works and lands in its final state.
-- **Weight:** about 2.5 MB of images in total (placeholders), loaded chapter by chapter as you scroll. The real art will probably be 3–5 MB, which is fine.
+- **Weight:** a few MB of WebP in total, loaded chapter by chapter as you scroll.
 - **Sound:** the only sound is the vuvuzela in chapter 3, synthesised in the browser when you tap it. There are no audio files.
-- **Placeholders:** the current art is cut from the existing poster and the Red Sea image. Water walls, armour, the stone, the acorn, the oak, saplings, the life group, Jericho’s wall and all backgrounds are simple drawn stand-ins.

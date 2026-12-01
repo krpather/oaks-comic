@@ -34,8 +34,8 @@ window.SCENES = [
     bubbles: [
       { id: 'b1', who: 'Erik', text: 'Bro, what a journey it’s been!', on: 'erik', x: 38, y: 3, tail: 'br' },
       { id: 'b2', who: 'Donovan', text: 'And we’re only getting started!', on: 'donovan', x: 42, y: 3, tail: 'bl' },
-      { id: 'b3', who: 'Donovan', text: 'Mine’s the cleaner one.', on: 'donovan', x: 85, y: 32, tail: 'tl', size: 'small', delay: 0.9 },
-      { id: 'b4', who: 'Erik', text: 'Bru… they’re the same bakkie.', on: 'erik', x: 15, y: 42, tail: 'tr', size: 'small', delay: 0.9 }
+      { id: 'b3', who: 'Donovan', text: 'Mine’s the cleaner one.', on: 'donovan', x: 70, y: 32, tail: 'tl', size: 'small', delay: 0.9 },
+      { id: 'b4', who: 'Erik', text: 'Bru… they’re the same bakkie.', on: 'erik', x: 26, y: 42, tail: 'tr', size: 'small', delay: 0.9 }
     ]
   },
   {
@@ -57,7 +57,7 @@ window.SCENES = [
       { id: 'b1', who: 'Danielle', text: 'Babe… Google Maps says ‘turn around’.', on: 'hilux', x: 60, y: 6, tail: 'bl' },
       { id: 'b2', who: 'Erik', text: 'God Maps says keep driving!', on: 'hilux', x: 30, y: 5, tail: 'br', delay: 0.6 },
       { id: 'b3', who: 'Keanan-fish', text: 'Don’t mind me, just passing through!', on: 'fish', x: 25, y: 85, tail: 'tr', size: 'small', delay: 0.6 },
-      { id: 'b4', who: 'Life group', text: 'Wait for us!', on: 'lifegroup', x: 50, y: 0, tail: 'bl', size: 'small' }
+      { id: 'b4', who: 'Life group', text: 'Wait for us!', on: 'lifegroup', x: 90, y: 45, tail: 'tr', size: 'small' }
     ]
   },
   {
@@ -75,9 +75,9 @@ window.SCENES = [
       { id: 'danielle', src: 's3_danielle', x: 30, y: 35, w: 14, depth: 0.11, drag: true },
       { id: 'erik', src: 's3_erik', x: 5, y: 20, w: 30, depth: 0.12, drag: true }
     ],
-    hotspot: { on: 'erik', x: 87, y: 19, size: 20, label: 'Blow the vuvuzela' },
+    hotspot: { on: 'erik', x: 90, y: 16, size: 20, label: 'Blow the vuvuzela' },
     bubbles: [
-      { id: 'b1', who: 'Erik', text: 'They said trumpet. They didn’t say WHICH trumpet.', on: 'erik', x: 28, y: 20, tail: 'tl' },
+      { id: 'b1', who: 'Erik', text: 'They said trumpet. They didn’t say WHICH trumpet.', on: 'erik', x: 28, y: 26, tail: 'tl' },
       { id: 'b2', who: 'Life group member', text: 'Lap seven, guys! LAP SEVEN!', on: null, x: 68, y: 48, tail: 'bl', size: 'small', delay: 0.6 },
       { id: 'b3', who: 'Danielle', text: 'Erik!!', on: 'danielle', x: 70, y: 8, tail: 'bl', size: 'small', when: 'blow' }
     ]
@@ -113,12 +113,11 @@ window.SCENES = [
     sky: '#3a2c24',
     layers: [
       { id: 'bg', src: 's5_bg', depth: 0.1, bg: true },
-      { id: 'lion', src: 's5_lion', x: 50, y: 15, w: 40, depth: 0.11, drag: true },
-      { id: 'donovan', src: 's5_donovan', x: 20, y: 10, w: 30, depth: 0.12, drag: true }
+      { id: 'lion', src: 's5_lion', x: 50, y: 15, w: 40, depth: 0.12, drag: true }
     ],
     bubbles: [
-      { id: 'b1', who: 'Donovan', text: 'Shhh. Not today, big guy.', on: 'donovan', x: 30, y: 15, tail: 'tr', when: 'shush' },
-      { id: 'b2', who: 'Lion', text: '…yes sir.', on: 'lion', x: 60, y: 13, tail: 'bl', size: 'tiny', when: 'yessir' }
+      { id: 'b1', who: 'Donovan', text: 'Shhh. Not today, big guy.', on: null, x: 46, y: 30, tail: 'br', when: 'shush' },
+      { id: 'b2', who: 'Lion', text: '…yes sir.', on: 'lion', x: 22, y: 46, tail: 'tl', size: 'tiny', when: 'yessir' }
     ]
   },
   {
